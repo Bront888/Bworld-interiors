@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState } from "react";
+import { getProduct, isValidColor, unitPriceFor } from "@/lib/products";
 
 export type CartLine = {
   key: string; // slug|size|color
@@ -24,6 +25,56 @@ const STORAGE_KEY = "bworld-cart-v1";
 
 export const lineKey = (slug: string, size?: string | null, color?: string | null) =>
   [slug, size ?? "", color ?? ""].join("|");
+
+/**
+ * Treat browser storage as untrusted and refresh saved lines against the current
+ * catalogue. This removes deleted products/variants and prevents stale prices
+ * or edited names from lingering in the cart after a catalogue update.
+ */
+function normalizeSavedLines(value: unknown): CartLine[] {
+  if (!Array.isArray(value)) return [];
+
+  const normalized: CartLine[] = [];
+  for (const candidate of value) {
+    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) continue;
+    const raw = candidate as Record<string, unknown>;
+    if (
+      typeof raw.slug !== "string" ||
+      (raw.size !== undefined && raw.size !== null && typeof raw.size !== "string") ||
+      (raw.color !== undefined && raw.color !== null && typeof raw.color !== "string") ||
+      typeof raw.qty !== "number" ||
+      !Number.isInteger(raw.qty) ||
+      raw.qty < 1 ||
+      raw.qty > MAX_QTY
+    ) continue;
+
+    const product = getProduct(raw.slug);
+    if (!product) continue;
+
+    const size = typeof raw.size === "string" ? raw.size : null;
+    const color = typeof raw.color === "string" ? raw.color : null;
+    const unitPrice = unitPriceFor(product, size);
+    if (unitPrice === null || !isValidColor(product, color)) continue;
+
+    const key = lineKey(product.slug, size, color);
+    const existing = normalized.find((line) => line.key === key);
+    if (existing) {
+      existing.qty = Math.min(MAX_QTY, existing.qty + raw.qty);
+    } else {
+      normalized.push({
+        key,
+        slug: product.slug,
+        name: product.name,
+        size,
+        color,
+        unitPrice,
+        qty: raw.qty,
+      });
+    }
+  }
+
+  return normalized;
+}
 
 function reducer(state: CartLine[], action: Action): CartLine[] {
   switch (action.type) {
@@ -71,8 +122,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) dispatch({ type: "hydrate", lines: parsed });
+        const parsed: unknown = JSON.parse(saved);
+        dispatch({ type: "hydrate", lines: normalizeSavedLines(parsed) });
       }
     } catch {
       /* storage unavailable: start with an empty cart */
