@@ -198,7 +198,7 @@ Update this section as work proceeds. Do not silently skip a phase.
 |---|---|---|
 | 0 — Baseline audit | IN PROGRESS | Static review completed 2026-10-12. Build/type-check/test execution still unverified: no GitHub Actions workflows or runs are configured, and this session has no project runtime. Findings recorded below; phase gate remains closed until checks run in a development environment. |
 | 1 — Brand and foundation | PROVISIONAL CHANGES ONLY | Initial palette, typography, background, and wordmark integration committed; review after Phase 0 passes |
-| 2 — Catalogue | NOT STARTED | |
+| 2 — Catalogue | IN PROGRESS (preliminary validation) | Added build/startup catalogue integrity checks for unique slugs, valid category references, positive integer prices, non-empty/unique size and colour variants, and colour hex values; tightened variant resolution and malformed checkout-item rejection on 2026-10-12. Build/type-check/runtime tests are still unverified. Phase 0 exit gate remains open pending local checks; no phase gate is being declared passed. |
 | 3 — Shopping experience | NOT STARTED | |
 | 4 — Checkout and delivery | NOT STARTED | |
 | 5 — Payment and order lifecycle | NOT STARTED | |
