@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { categories } from "@/lib/products";
 import { STORE_NAME } from "@/lib/config";
@@ -8,7 +9,7 @@ export default function Footer() {
     <footer className="site-footer">
       <div className="glass footer-panel">
         <div>
-          <p className="footer-brand">{STORE_NAME}</p>
+          <Image src="/brand/bworld-wordmark.svg" alt={STORE_NAME} width={400} height={59} className="footer-logo" />
           <p className="muted">Bedding, curtains, bath and décor that make a house feel like home.</p>
           {whatsappEnabled && (
             <a className="btn btn-ghost" href={whatsappLink("Hello Bworld Interiors, I have a question.")} target="_blank" rel="noopener noreferrer">
