@@ -400,14 +400,90 @@ export const fromPrice = (p: Product) =>
  * Returns null if the selection is invalid, so the server can reject tampered carts.
  */
 export function unitPriceFor(p: Product, size?: string | null): number | null {
-  if (p.sizes && p.sizes.length) {
+  if (p.sizes && p.sizes.length > 0) {
     const match = p.sizes.find((s) => s.label === size);
     return match ? match.price : null;
   }
-  return p.price;
+
+  // A product without size variants must not accept a forged/stale size value.
+  return size == null || size === "" ? p.price : null;
 }
 
 export function isValidColor(p: Product, color?: string | null): boolean {
   if (!p.colors || p.colors.length === 0) return !color;
   return !!p.colors.find((c) => c.name === color);
+}
+
+
+/**
+ * Validate the static catalogue during builds and server startup.
+ * This is a guardrail for the temporary source-controlled catalogue; the future
+ * database-backed admin flow must enforce equivalent rules at write time.
+ */
+export function catalogueIntegrityErrors(): string[] {
+  const errors: string[] = [];
+  const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+  const hexPattern = /^#[0-9a-fA-F]{6}$/;
+  const seenCategorySlugs = new Set<string>();
+  const validCategorySlugs = new Set<string>();
+
+  for (const category of categories) {
+    if (!slugPattern.test(category.slug)) errors.push(`Invalid category slug "${category.slug}".`);
+    if (seenCategorySlugs.has(category.slug)) errors.push(`Duplicate category slug "${category.slug}".`);
+    seenCategorySlugs.add(category.slug);
+    validCategorySlugs.add(category.slug);
+    if (!category.name.trim()) errors.push(`Category "${category.slug}" has an empty name.`);
+  }
+
+  const seenProductSlugs = new Set<string>();
+  for (const product of products) {
+    const label = product.slug || product.name || "(unnamed product)";
+    if (!slugPattern.test(product.slug)) errors.push(`Product "${label}" has an invalid slug.`);
+    if (seenProductSlugs.has(product.slug)) errors.push(`Duplicate product slug "${product.slug}".`);
+    seenProductSlugs.add(product.slug);
+
+    if (!product.name.trim()) errors.push(`Product "${label}" has an empty name.`);
+    if (!validCategorySlugs.has(product.category)) {
+      errors.push(`Product "${label}" references unknown category "${product.category}".`);
+    }
+    if (!Number.isSafeInteger(product.price) || product.price <= 0) {
+      errors.push(`Product "${label}" must have a positive integer price in naira.`);
+    }
+
+    if (product.sizes !== undefined) {
+      if (product.sizes.length === 0) errors.push(`Product "${label}" defines an empty sizes array.`);
+      const sizeLabels = new Set<string>();
+      for (const size of product.sizes) {
+        const normalized = size.label.trim().toLowerCase();
+        if (!normalized) errors.push(`Product "${label}" has an empty size label.`);
+        if (sizeLabels.has(normalized)) errors.push(`Product "${label}" has duplicate size label "${size.label}".`);
+        sizeLabels.add(normalized);
+        if (!Number.isSafeInteger(size.price) || size.price <= 0) {
+          errors.push(`Product "${label}" size "${size.label}" must have a positive integer price in naira.`);
+        }
+      }
+    }
+
+    if (product.colors !== undefined) {
+      const colorNames = new Set<string>();
+      for (const color of product.colors) {
+        const normalized = color.name.trim().toLowerCase();
+        if (!normalized) errors.push(`Product "${label}" has an empty colour name.`);
+        if (colorNames.has(normalized)) errors.push(`Product "${label}" has duplicate colour name "${color.name}".`);
+        colorNames.add(normalized);
+        if (!hexPattern.test(color.hex)) errors.push(`Product "${label}" colour "${color.name}" has an invalid hex value.`);
+      }
+    }
+
+    if (product.details.some((detail) => !detail.trim())) {
+      errors.push(`Product "${label}" contains an empty detail.`);
+    }
+  }
+
+  return errors;
+}
+
+const catalogueErrors = catalogueIntegrityErrors();
+if (catalogueErrors.length > 0) {
+  throw new Error(`Catalogue integrity check failed:\\n- ${catalogueErrors.join("\\n- ")}`);
 }
