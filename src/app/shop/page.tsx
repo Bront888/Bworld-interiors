@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import ProductCard from "@/components/ProductCard";
 import { categories, getCategory, products } from "@/lib/products";
@@ -10,6 +11,10 @@ type SearchParams = Promise<{ category?: string; q?: string }>;
 export default async function ShopPage({ searchParams }: { searchParams: SearchParams }) {
   const { category, q } = await searchParams;
   const active = category ? getCategory(category) : undefined;
+
+  // An unknown category must not silently fall back to the full catalogue.
+  if (category && !active) notFound();
+
   const query = (q ?? "").trim().toLowerCase();
 
   const list = products.filter((p) => {
