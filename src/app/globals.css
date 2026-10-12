@@ -83,8 +83,9 @@ h1, h2, h3, p, dl, dd { margin: 0; }
 }
 
 .brand { display: flex; align-items: center; flex: 0 0 auto; }
-.brand-logo { display: block; width: clamp(150px, 19vw, 210px); height: auto; object-fit: contain; }
-.footer-logo { display: block; width: min(100%, 240px); height: auto; margin-bottom: 12px; }
+/* The supplied SVG has a square canvas around a horizontal logo. Crop its empty vertical space in the rendered box; keep the original brand asset untouched. */
+.brand-logo { display: block; width: clamp(150px, 19vw, 210px); height: 36px; object-fit: cover; object-position: center 50%; }
+.footer-logo { display: block; width: min(100%, 240px); height: 42px; object-fit: cover; object-position: center 50%; margin-bottom: 12px; }
 
 .nav { display: flex; gap: 4px; }
 .nav a { padding: 8px 14px; border-radius: 999px; font-size: 0.95rem; color: var(--ink-soft); transition: background 0.2s, color 0.2s; }
@@ -320,7 +321,7 @@ h1.display { font-size: clamp(2rem, 4.5vw, 3rem); }
 
 @media (max-width: 640px) {
   .nav a:not(:first-child) { display: none; }
-  .brand-logo { width: 150px; }
+  .brand-logo { width: 150px; height: 30px; }
   .field-row { grid-template-columns: 1fr; }
   .cart-line { grid-template-columns: 72px 1fr; }
   .cart-line .stepper { grid-column: 2; justify-self: start; }
