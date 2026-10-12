@@ -196,8 +196,8 @@ Update this section as work proceeds. Do not silently skip a phase.
 
 | Phase | Status | Evidence / notes |
 |---|---|---|
-| 0 — Baseline audit | NOT STARTED | Run and record project checks |
-| 1 — Brand and foundation | IN PROGRESS | Initial palette, typography, background, and wordmark integration committed; visual/build verification pending |
+| 0 — Baseline audit | IN PROGRESS | Run and record project checks; required before further feature work |
+| 1 — Brand and foundation | PROVISIONAL CHANGES ONLY | Initial palette, typography, background, and wordmark integration committed; review after Phase 0 passes |
 | 2 — Catalogue | NOT STARTED | |
 | 3 — Shopping experience | NOT STARTED | |
 | 4 — Checkout and delivery | NOT STARTED | |
