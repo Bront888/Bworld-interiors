@@ -57,11 +57,17 @@ export async function POST(req: Request) {
     }
     const raw = candidate as Record<string, unknown>;
     const product = typeof raw.slug === "string" ? getProduct(raw.slug) : undefined;
-    const qty = Number(raw.qty);
+    const qty = raw.qty;
+    if (
+      (raw.size !== undefined && raw.size !== null && typeof raw.size !== "string") ||
+      (raw.color !== undefined && raw.color !== null && typeof raw.color !== "string")
+    ) {
+      return bad("Your cart contains an invalid variant selection. Please review your cart.");
+    }
     const size = typeof raw.size === "string" ? raw.size : null;
     const color = typeof raw.color === "string" ? raw.color : null;
 
-    if (!product || !Number.isInteger(qty) || qty < 1 || qty > 20) {
+    if (!product || typeof qty !== "number" || !Number.isInteger(qty) || qty < 1 || qty > 20) {
       return bad("One of the items in your cart is no longer available. Please review your cart.");
     }
     const unitPrice = unitPriceFor(product, size);
