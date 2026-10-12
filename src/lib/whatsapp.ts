@@ -11,4 +11,4 @@ export function whatsappLink(message: string): string {
 
 /** Shown wherever customers can choose between paying online and ordering on WhatsApp. */
 export const WHATSAPP_SLOW_NOTE =
-  "WhatsApp replies can be slow because we answer messages one by one. For instant confirmation, order online.";
+  "Please note: WhatsApp replies may be delayed because orders are handled manually. Your order is not confirmed until we reply and confirm availability, delivery and payment details.";
