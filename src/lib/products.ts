@@ -406,7 +406,7 @@ export function unitPriceFor(p: Product, size?: string | null): number | null {
   }
 
   // A product without size variants must not accept a forged/stale size value.
-  return size == null || size === "" ? p.price : null;
+  return size == null ? p.price : null;
 }
 
 export function isValidColor(p: Product, color?: string | null): boolean {
@@ -485,5 +485,5 @@ export function catalogueIntegrityErrors(): string[] {
 
 const catalogueErrors = catalogueIntegrityErrors();
 if (catalogueErrors.length > 0) {
-  throw new Error(`Catalogue integrity check failed:\\n- ${catalogueErrors.join("\\n- ")}`);
+  throw new Error(`Catalogue integrity check failed:\n- ${catalogueErrors.join("\n- ")}`);
 }
