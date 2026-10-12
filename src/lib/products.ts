@@ -465,6 +465,7 @@ export function catalogueIntegrityErrors(): string[] {
     }
 
     if (product.colors !== undefined) {
+      if (product.colors.length === 0) errors.push(`Product "${label}" defines an empty colours array.`);
       const colorNames = new Set<string>();
       for (const color of product.colors) {
         const normalized = color.name.trim().toLowerCase();
