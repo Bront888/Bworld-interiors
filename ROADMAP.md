@@ -196,7 +196,7 @@ Update this section as work proceeds. Do not silently skip a phase.
 
 | Phase | Status | Evidence / notes |
 |---|---|---|
-| 0 — Baseline audit | IN PROGRESS | Run and record project checks; required before further feature work |
+| 0 — Baseline audit | IN PROGRESS | Static review completed 2026-10-12. Build/type-check/test execution still unverified: no GitHub Actions workflows or runs are configured, and this session has no project runtime. Findings recorded below; phase gate remains closed until checks run in a development environment. |
 | 1 — Brand and foundation | PROVISIONAL CHANGES ONLY | Initial palette, typography, background, and wordmark integration committed; review after Phase 0 passes |
 | 2 — Catalogue | NOT STARTED | |
 | 3 — Shopping experience | NOT STARTED | |
@@ -210,6 +210,34 @@ Update this section as work proceeds. Do not silently skip a phase.
 | 11 — Deployment/launch | NOT STARTED | |
 | 12 — Post-launch | BLOCKED UNTIL LAUNCH | |
 
+## Phase 0 audit notes — 2026-10-12
+
+### Scope inspected
+- `package.json`, `README.md`, `.env.example`, `.gitignore`, `tsconfig.json`, `next.config.ts`
+- Prisma schema and product catalogue
+- Cart provider, checkout route, Paystack client, webhook route, order-state helpers, and public order-reference page
+- Working branch head and GitHub Actions configuration
+
+### Environment and verification status
+- Package scripts available: `dev`, `build`, `start`, `postinstall`, `db:push`, and `typecheck`.
+- No dedicated lint or test script is defined in `package.json`.
+- No `.github/workflows` directory was found on the working branch, and GitHub reports zero workflow runs for this branch.
+- Type-check, test, and production-build commands have **not** been executed in a project runtime during this audit. Do not treat the project as build-verified.
+- Runtime configuration requires PostgreSQL via `DATABASE_URL` and a Paystack secret for payment flows. The documented delivery fee (₦3,500) and free-delivery threshold (₦75,000) are explicitly placeholders pending owner confirmation.
+- Catalogue prices, copy, variants, and images are documented as placeholders; static product data is currently the checkout pricing source of truth.
+
+### Findings to resolve in the appropriate roadmap phases
+1. **High — order-page privacy:** `src/app/order/[reference]/page.tsx` renders a customer's full delivery address and order details on a public URL. Treat the reference as a bearer token and reduce exposed personal data; determine whether an additional access mechanism is needed before launch.
+2. **High — payment verification completeness:** the return page checks Paystack's transaction status and amount through `markOrderPaid`, but the verification path does not explicitly compare the returned transaction reference and currency to the expected reference and NGN. The webhook handler also does not validate currency. Add these checks and tests in Phase 5.
+3. **Medium — malformed checkout items:** checkout checks that `items` is an array but does not validate each entry as a non-null object before reading its properties. Malformed entries can trigger an unhandled server error instead of a controlled 4xx response. Address in Phase 4.
+4. **Medium — duplicate checkout submissions:** each submission creates a fresh order reference; no idempotency key or duplicate-submission protection is visible in the checkout route. Define and test retry behaviour in Phase 4.
+5. **Medium — test coverage/automation:** no test or lint script and no CI workflow are currently configured. Establish reproducible checks after running the baseline locally; avoid claiming test/build success until evidence exists.
+6. **Existing good controls:** checkout recalculates prices and delivery server-side; Paystack webhook signatures are checked against the raw request body with HMAC-SHA512 and timing-safe comparison; payment updates compare the collected amount to the stored order total; failed-state updates only affect pending orders.
+7. **Expected later-phase gaps:** no admin authentication or management surface is present in the reviewed schema/files. Do not add admin features before Phase 0 exits and the preceding catalogue, shopping, checkout, and payment phases are addressed.
+
+### Phase 0 exit gate
+**Not yet passed.** Static inspection has identified concrete risks, but runtime type-check/build/test results remain outstanding. Next: run the available commands in a development environment, record exact outcomes, and distinguish runtime failures from static-review findings before approving Phase 1 work.
+ 
 ## Mandatory working protocol for every development session
 
 1. Confirm the repository and branch are `Bront888/Bworld-interiors` and `feat/storefront-development`.
