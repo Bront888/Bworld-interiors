@@ -221,7 +221,9 @@ Update this section as work proceeds. Do not silently skip a phase.
 ### Environment and verification status
 - Package scripts available: `dev`, `build`, `start`, `postinstall`, `db:push`, and `typecheck`.
 - No dedicated lint or test script is defined in `package.json`.
+- No package lockfile is present at the repository root, so dependency resolution is not currently pinned reproducibly.
 - No `.github/workflows` directory was found on the working branch, and GitHub reports zero workflow runs for this branch.
+- GitHub reports the working branch is not protected; the no-merge-to-`main` rule is currently a documented workflow constraint rather than an enforced branch rule.
 - Type-check, test, and production-build commands have **not** been executed in a project runtime during this audit. Do not treat the project as build-verified.
 - Runtime configuration requires PostgreSQL via `DATABASE_URL` and a Paystack secret for payment flows. The documented delivery fee (₦3,500) and free-delivery threshold (₦75,000) are explicitly placeholders pending owner confirmation.
 - Catalogue prices, copy, variants, and images are documented as placeholders; static product data is currently the checkout pricing source of truth.
