@@ -9,7 +9,7 @@ export default function Footer() {
     <footer className="site-footer">
       <div className="glass footer-panel">
         <div>
-          <Image src="/brand/bworld-wordmark.svg" alt={STORE_NAME} width={400} height={59} className="footer-logo" />
+          <Image src="/brand/Text-Logo-WhiteBG.svg" alt={STORE_NAME} width={300} height={29} className="footer-logo" />
           <p className="muted">Bedding, curtains, bath and décor that make a house feel like home.</p>
           {whatsappEnabled && (
             <a className="btn btn-ghost" href={whatsappLink("Hello Bworld Interiors, I have a question.")} target="_blank" rel="noopener noreferrer">

@@ -13,10 +13,10 @@ export default function Header() {
       <div className="glass header-bar">
         <Link href="/" className="brand" aria-label={`${STORE_NAME} home`}>
           <Image
-            src="/brand/bworld-wordmark.svg"
+            src="/brand/Text-Logo-WhiteBG.svg"
             alt="Bworld Interiors"
-            width={400}
-            height={59}
+            width={300}
+            height={29}
             priority
             className="brand-logo"
           />
