@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCart, lineKey } from "./CartProvider";
 import ProductVisual from "./ProductVisual";
 import { naira } from "@/lib/config";
-import { unitPriceFor, type Product } from "@/lib/products";
+import { isValidColor, unitPriceFor, type Product } from "@/lib/products";
 import { whatsappEnabled, whatsappLink, WHATSAPP_SLOW_NOTE } from "@/lib/whatsapp";
 
 export default function ProductPurchase({ product }: { product: Product }) {
@@ -16,10 +16,12 @@ export default function ProductPurchase({ product }: { product: Product }) {
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
 
-  const unitPrice = unitPriceFor(product, size) ?? product.price;
+  const unitPrice = unitPriceFor(product, size);
+  const validSelection = unitPrice !== null && isValidColor(product, color);
   const selectedColor = product.colors?.find((c) => c.name === color);
 
   function addLine() {
+    if (unitPrice === null || !validSelection) return;
     add({
       key: lineKey(product.slug, size, color),
       slug: product.slug,
@@ -45,7 +47,7 @@ export default function ProductPurchase({ product }: { product: Product }) {
   const waMessage = [
     "Hello Bworld Interiors, I'd like to order:",
     `• ${product.name}${size ? ` (${size})` : ""}${color ? `, ${color}` : ""} × ${qty}`,
-    `Price: ${naira(unitPrice * qty)}`,
+    `Price: ${unitPrice === null ? "Unavailable" : naira(unitPrice * qty)}`,
     "",
     "Please confirm availability and delivery.",
   ].join("\n");
@@ -63,7 +65,7 @@ export default function ProductPurchase({ product }: { product: Product }) {
 
       <div className="glass panel product-panel">
         <h1 className="display product-title">{product.name}</h1>
-        <p className="product-price">{naira(unitPrice)}</p>
+        <p className="product-price">{unitPrice === null ? "Select a valid size" : naira(unitPrice)}</p>
         <p className="lead">{product.blurb}</p>
 
         {product.sizes && (
@@ -115,12 +117,12 @@ export default function ProductPurchase({ product }: { product: Product }) {
         <div className="order-choice">
           <p className="order-choice-title">How would you like to order?</p>
 
-          <button type="button" className="btn btn-primary btn-block" onClick={orderOnline}>
-            Order online · {naira(unitPrice * qty)}
+          <button type="button" className="btn btn-primary btn-block" onClick={orderOnline} disabled={!validSelection}>
+            Order online · {unitPrice === null ? "—" : naira(unitPrice * qty)}
           </button>
           <p className="muted small">Pay by card, transfer or USSD. Confirmed instantly.</p>
 
-          {whatsappEnabled && (
+          {whatsappEnabled && validSelection && (
             <>
               <a className="btn btn-ghost btn-block" href={whatsappLink(waMessage)} target="_blank" rel="noopener noreferrer">
                 Order on WhatsApp
@@ -129,7 +131,7 @@ export default function ProductPurchase({ product }: { product: Product }) {
             </>
           )}
 
-          <button type="button" className="link-btn" onClick={addToCart}>
+          <button type="button" className="link-btn" onClick={addToCart} disabled={!validSelection}>
             {added ? "Added to cart ✓ (see Cart above)" : "Or add to cart and keep shopping"}
           </button>
         </div>
