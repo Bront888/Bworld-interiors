@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 type Body = {
   customer?: Record<string, unknown>;
-  items?: { slug?: unknown; size?: unknown; color?: unknown; qty?: unknown }[];
+  items?: unknown[];
 };
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -49,7 +49,13 @@ export async function POST(req: Request) {
   }
 
   const items: OrderItem[] = [];
-  for (const raw of body.items) {
+  for (const candidate of body.items) {
+    // JSON is untrusted: entries such as null, arrays, and primitive values
+    // must produce a validation response rather than an unhandled TypeError.
+    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+      return bad("Your cart contains an invalid item. Please review your cart.");
+    }
+    const raw = candidate as Record<string, unknown>;
     const product = typeof raw.slug === "string" ? getProduct(raw.slug) : undefined;
     const qty = Number(raw.qty);
     const size = typeof raw.size === "string" ? raw.size : null;
