@@ -410,7 +410,7 @@ export function unitPriceFor(p: Product, size?: string | null): number | null {
 }
 
 export function isValidColor(p: Product, color?: string | null): boolean {
-  if (!p.colors || p.colors.length === 0) return !color;
+  if (!p.colors || p.colors.length === 0) return color == null;
   return !!p.colors.find((c) => c.name === color);
 }
 
