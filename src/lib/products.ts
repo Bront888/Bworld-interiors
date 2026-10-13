@@ -90,7 +90,7 @@ export const products: Product[] = [
     slug: "quilted-hotel-bed-topper",
     name: "Quilted Hotel Bed Topper",
     category: "bed-toppers",
-    price: 28000,
+    price: 22000,
     sizes: bed(22000, 28000, 36000, 44000),
     colors: [neutrals[0], { name: "White", hex: "#fbfaf7" }],
     blurb: "A deep, quilted layer that turns a firm mattress into a hotel bed.",
@@ -101,7 +101,7 @@ export const products: Product[] = [
     slug: "soft-fibre-mattress-pad",
     name: "Soft-Fibre Mattress Pad",
     category: "bed-toppers",
-    price: 19000,
+    price: 15000,
     sizes: bed(15000, 19000, 25000, 31000),
     colors: [neutrals[0], neutrals[2]],
     blurb: "Light, breathable padding for an everyday comfort upgrade.",
@@ -143,7 +143,7 @@ export const products: Product[] = [
     slug: "classic-cotton-bedsheet-set",
     name: "Classic Cotton Bedsheet Set",
     category: "bedsheets",
-    price: 18000,
+    price: 14000,
     sizes: bed(14000, 18000, 24000, 29000),
     colors: [...softColors, neutrals[2]],
     blurb: "A breathable everyday set, soft from the very first wash.",
@@ -154,7 +154,7 @@ export const products: Product[] = [
     slug: "satin-sheen-bedsheet-set",
     name: "Satin Sheen Bedsheet Set",
     category: "bedsheets",
-    price: 24000,
+    price: 19000,
     sizes: bed(19000, 24000, 31000, 38000),
     colors: [richColors[0], { name: "Champagne", hex: "#d9c29a" }, richColors[2]],
     blurb: "A silky, subtle shine that makes any bed look like a boutique hotel.",
@@ -164,7 +164,7 @@ export const products: Product[] = [
     slug: "striped-percale-bedsheet-set",
     name: "Striped Percale Bedsheet Set",
     category: "bedsheets",
-    price: 21000,
+    price: 16500,
     sizes: bed(16500, 21000, 27500, 33500),
     colors: [{ name: "Sage stripe", hex: "#a9bfae" }, { name: "Navy stripe", hex: "#28385e" }],
     blurb: "A crisp, tailored stripe for a clean, grown-up bedroom.",
@@ -176,7 +176,7 @@ export const products: Product[] = [
     slug: "all-season-duvet",
     name: "All-Season Duvet",
     category: "duvets",
-    price: 32000,
+    price: 26000,
     sizes: bed(26000, 32000, 41000, 50000),
     colors: [{ name: "White", hex: "#fbfaf7" }],
     blurb: "A balanced fill that keeps you comfortable in every season.",
@@ -187,7 +187,7 @@ export const products: Product[] = [
     slug: "printed-duvet-cover-set",
     name: "Printed Duvet Cover Set",
     category: "duvets",
-    price: 26000,
+    price: 21000,
     sizes: bed(21000, 26000, 33000, 40000),
     colors: [softColors[0], softColors[1], richColors[2]],
     blurb: "A refreshed look for your duvet: cover plus matching pillow shams.",
@@ -199,7 +199,7 @@ export const products: Product[] = [
     slug: "faux-fur-duvet",
     name: "Faux-Fur Duvet",
     category: "fur-duvets",
-    price: 48000,
+    price: 38000,
     sizes: bed(38000, 48000, 60000, 72000),
     colors: [{ name: "Cream", hex: "#f3ead9" }, { name: "Taupe", hex: "#a79484" }, { name: "Grey", hex: "#9a9a9a" }],
     blurb: "Deep, fluffy faux fur on one side. Pure cosiness for cold nights and harmattan mornings.",
@@ -210,7 +210,7 @@ export const products: Product[] = [
     slug: "fur-and-fleece-duvet",
     name: "Fur & Fleece Duvet",
     category: "fur-duvets",
-    price: 42000,
+    price: 34000,
     sizes: bed(34000, 42000, 53000, 64000),
     colors: [{ name: "Mocha", hex: "#6b4f3f" }, { name: "Cream", hex: "#f3ead9" }],
     blurb: "Fluffy fur on top, smooth fleece underneath: soft against your skin.",
@@ -222,7 +222,7 @@ export const products: Product[] = [
     slug: "corduroy-ribbed-duvet",
     name: "Corduroy Ribbed Duvet",
     category: "corduroy-duvets",
-    price: 40000,
+    price: 32000,
     sizes: bed(32000, 40000, 51000, 62000),
     colors: [richColors[3], richColors[1], { name: "Oat", hex: "#d8c3a5" }],
     blurb: "Soft ribbed corduroy with a warm, lived-in texture.",
@@ -233,7 +233,7 @@ export const products: Product[] = [
     slug: "corduroy-duvet-cover-set",
     name: "Corduroy Duvet Cover Set",
     category: "corduroy-duvets",
-    price: 34000,
+    price: 27000,
     sizes: bed(27000, 34000, 43000, 52000),
     colors: [richColors[0], richColors[3], { name: "Oat", hex: "#d8c3a5" }],
     blurb: "Give any duvet a textured, cosy upgrade with a corduroy cover.",
@@ -448,6 +448,13 @@ export function catalogueIntegrityErrors(): string[] {
     }
     if (!Number.isSafeInteger(product.price) || product.price <= 0) {
       errors.push(`Product "${label}" must have a positive integer price in naira.`);
+    }
+
+    if (product.sizes?.length) {
+      const lowestVariantPrice = Math.min(...product.sizes.map((size) => size.price));
+      if (product.price !== lowestVariantPrice) {
+        errors.push(`Product "${label}" base price must match its lowest variant price (${lowestVariantPrice} naira).`);
+      }
     }
 
     if (product.sizes !== undefined) {
