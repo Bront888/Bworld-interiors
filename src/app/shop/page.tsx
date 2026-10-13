@@ -47,7 +47,7 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
           All
         </Link>
         {categories.map((c) => (
-          <Link key={c.slug} href={`/shop?category=${c.slug}`} className={`chip ${active?.slug === c.slug ? "is-active" : ""}`}>
+          <Link key={c.slug} href={`/shop?${new URLSearchParams({ category: c.slug, ...(query ? { q: q!.trim() } : {}) }).toString()}`} className={`chip ${active?.slug === c.slug ? "is-active" : ""}`}>
             {c.name}
           </Link>
         ))}
