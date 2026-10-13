@@ -62,11 +62,38 @@ Tasks:
 
 Tasks:
 - Validate product cards, product detail pages, size/colour selection, quantity limits, add-to-cart, cart persistence, edit/remove actions, and totals.
+- Allow the same product to appear in multiple cart lines when its selected variant combination differs. Cart identity includes the product slug and every currently modeled variant dimension (size and colour); identical combinations merge quantities, while different combinations remain independent.
+- Products without a size or colour dimension keep that dimension null and use the catalogue base price; do not create a required or synthetic option.
+- Reconcile persisted lines against the current catalogue on load: validate the product and every selected option, recompute the product name and unit price, discard stale/invalid lines without falling back to a default option or base price, merge duplicate valid combinations, and enforce the per-line quantity cap.
 - Verify cart behaviour on refresh, across navigation, and on narrow screens.
 - Check unavailable/invalid product and empty-cart states.
 - Ensure the client-side cart is treated as convenience state, never as a trusted source for prices or payment totals.
 
-**Exit gate:** Customer can browse, select valid variants, manage the cart, and see coherent totals without console/runtime errors.
+**Acceptance criteria:**
+- One product can have multiple cart lines, one for each unique combination of product slug and selected variant dimensions. Adding the same combination again merges quantity; adding a different size or colour preserves a separate line.
+- Each line retains its selected options and current catalogue price. Quantity edits and removal affect only the targeted combination; totals reflect all lines.
+- Missing dimensions remain null for products that do not define them. Invalid, removed, or stale options are rejected during add/hydration; no other option or base price is silently substituted.
+- On cart hydration, valid saved combinations survive navigation and refresh with catalogue-derived names/prices. Duplicate valid combinations merge and quantities stay within the per-line cap; invalid products/options are discarded.
+- The customer can browse, select valid variants, manage the cart, and see coherent totals without console/runtime errors. Checkout independently recalculates trusted prices and totals server-side.
+
+**Exit gate:** Acceptance criteria above are met in the storefront; cart persistence/reconciliation behavior has reviewable regression coverage or explicitly recorded tests to add in Phase 10.
+
+### Phase 3 variant/cart test plan
+
+This repository currently has no configured test runner or test script. The UI cases below were manually exercised in the live preview on 2026-10-13; persisted-data edge cases were inspected in `CartProvider` and remain candidates for automated regression coverage in Phase 10.
+
+| ID | Test | Expected result | Status |
+|---|---|---|---|
+| UI-VAR-01 | On Classic Cotton Bedsheet Set, add Single/Blush ×2, King/Sage ×1, and Single/Cream ×1; revisit the product and add Single/Blush ×1. | Three bedsheet lines remain; Single/Blush merges to quantity 3; King/Sage and Single/Cream stay separate with their size-specific prices. | VERIFIED manually |
+| UI-VAR-02 | Increase then remove only King/Sage; remove the other test combinations. | Only the selected combination changes/removes; sibling lines and an unrelated existing product line retain their quantities/totals. | VERIFIED manually |
+| UI-VAR-03 | Add Decor Book Stack: Classics, which has no size or colour dimensions, then refresh. | No size/colour choices are required; one line uses its ₦11,000 catalogue base price and survives refresh. | VERIFIED manually |
+| UI-VAR-04 | Navigate away and back, then refresh with multiple valid variant combinations present. | All selected combinations and quantities restore; recomputed cart totals match the lines. | VERIFIED manually |
+| DATA-01 | Hydrate a saved line with a current slug/valid options but forged `key`, name, and unit price. | Ignore client-supplied identity/display/price fields; rebuild the key and current name/unit price from the catalogue. | Code reviewed; automated case pending |
+| DATA-02 | Hydrate saved lines with unknown slugs, removed size/colour options, missing required dimensions, or stale dimensions on a product without them. | Discard each invalid line; never select a default variant or fall back to base price. | Code reviewed; automated case pending |
+| DATA-03 | Hydrate duplicate saved entries for the same valid combination and quantities above the line cap. | Merge identical combinations and cap their combined quantity at 20; distinct combinations remain separate. | Code reviewed; automated case pending |
+| DATA-04 | Add products with size only, colour only, and neither dimension. | Validate only dimensions the product defines; preserve null for absent dimensions and price from the current catalogue. | Source-reviewed; UI matrix pending |
+
+When a test runner is introduced, cover UI-VAR cases at the product/cart component level and DATA cases against cart normalization/hydration. Any future variant dimension must be added to line identity, catalogue validation, persisted reconciliation, and these cases before storefront use.
 
 ## Phase 4 — Checkout and delivery rules
 
@@ -199,7 +226,7 @@ Update this section as work proceeds. Do not silently skip a phase.
 | 0 — Baseline audit | COMPLETE | Baseline audit verified 2026-10-13 on `feat/storefront-development`; working tree was clean. TypeScript passed and an isolated production build passed on Next.js 15.5.0, generating 33 static pages without touching the live preview output. No dedicated lint/test scripts, lockfile, or CI workflows are configured; the build completed its lint/type validation steps. Configuration findings and critical defects remain documented below for their owning phases. |
 | 1 — Brand and foundation | COMPLETE | Brand and responsive review completed 2026-10-13 at desktop and 390×844 mobile: supplied wordmark renders correctly; DM Serif Display/DM Sans, palette, and layout align with the direction; header/navigation and responsive rules were reviewed. Focus-visible outlines and reduced-motion handling are present. Title, description, and theme colour are defined. The supplied icon-only BlueBG SVG was selected for favicon metadata; no new brand image was created. No broken assets or obvious accessibility regressions were observed. |
 | 2 — Catalogue | COMPLETE (Phase 2 exit gate) | Catalogue-specific gate verified 2026-10-13: rules documented; 26 products across 11 populated categories; no integrity errors; size base prices match lowest variants. Search, filtering, product details, related items, and size-price updates were verified in the live preview. Metadata/image-path guardrails were added, and assigned images render with a category-tinted CSS fallback layer. No real product photos were supplied or invented; prices and copy remain placeholders, and no stock is treated as authoritative. TypeScript and isolated production build passed; the active preview output was left untouched. Phases 0 and 1 are complete. |
-| 3 — Shopping experience | COMPLETE (Phase 3 exit gate) | Verified 2026-10-13 on `feat/storefront-development`: desktop and 390×844 mobile product/cart flow reviewed in the live preview. Variant selection updated the displayed price; add-to-cart persisted across navigation and refresh; quantity controls enforce 1–20 per variant; full/near-cap adds report the remaining limit, and detail-page online ordering stays on the product when the requested quantity cannot fit. Cart edits and explicit removal updated item count, subtotal, delivery, total, and empty-cart recovery. Client cart hydration gates purchase actions; saved entries are revalidated against the current catalogue and capped; checkout continues to recalculate totals server-side per the Phase 0 audit. No runtime overlay or failed dev compilation observed; configured TypeScript check passed. Temporary browser test cart was cleared. |
+| 3 — Shopping experience | COMPLETE (manual Phase 3 acceptance verified) | Multi-variant UI matrix verified 2026-10-13 in the live preview: Classic Cotton Bedsheet Set retained Single/Blush ×3, King/Sage ×1, and Single/Cream ×1 as three lines; the duplicate combination merged, prices were ₦14,000/₦29,000 as catalogued, and a King/Sage quantity edit/removal left sibling lines independent. The same cart survived refresh. Decor Book Stack: Classics required no size/colour selection, used its ₦11,000 base price, and survived refresh. Existing unrelated cart data was preserved. Broader desktop/390×844 browse-to-cart review, quantity cap, totals, hydration gating, and empty state were also verified; TypeScript passed and the live dev routes compiled without a runtime overlay. Persisted malformed/stale-data cases are documented in the Phase 3 test plan; implementation was source-reviewed, but those automated cases remain pending Phase 10 because no test runner is configured. |
 | 4 — Checkout and delivery | NOT STARTED | |
 | 5 — Payment and order lifecycle | NOT STARTED | |
 | 6 — Admin security | NOT STARTED | |
