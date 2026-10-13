@@ -20,7 +20,7 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
   const list = products.filter((p) => {
     if (active && p.category !== active.slug) return false;
     if (query) {
-      const hay = `${p.name} ${p.blurb} ${getCategory(p.category)?.name ?? ""}`.toLowerCase();
+      const hay = `${p.name} ${p.blurb} ${p.details.join(" ")} ${getCategory(p.category)?.name ?? ""}`.toLowerCase();
       if (!hay.includes(query)) return false;
     }
     return true;
@@ -43,7 +43,7 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
       </div>
 
       <div className="chips filter-row" role="navigation" aria-label="Categories">
-        <Link href="/shop" className={`chip ${!active ? "is-active" : ""}`}>
+        <Link href={query ? `/shop?q=${encodeURIComponent(q!.trim())}` : "/shop"} className={`chip ${!active ? "is-active" : ""}`}>
           All
         </Link>
         {categories.map((c) => (
