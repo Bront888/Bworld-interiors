@@ -9,6 +9,7 @@ const display = DM_Serif_Display({ subsets: ["latin"], weight: "400", style: ["n
 const body = DM_Sans({ subsets: ["latin"], variable: "--font-body", display: "swap" });
 
 export const metadata: Metadata = {
+  icons: { icon: "/brand/Standalone-icon-BlueBG.svg" },
   title: { default: "Bworld Interiors: Bedding, Curtains, Bath & Décor", template: "%s · Bworld Interiors" },
   description:
     "Shop duvets, bedsheets, curtains, towels, bathing robes, pillows, bed toppers and home décor from Bworld Interiors. Pay securely online or order on WhatsApp.",

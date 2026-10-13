@@ -196,9 +196,9 @@ Update this section as work proceeds. Do not silently skip a phase.
 
 | Phase | Status | Evidence / notes |
 |---|---|---|
-| 0 — Baseline audit | IN PROGRESS | Static review completed 2026-10-12. TypeScript check passed 2026-10-13 in the supplied checkout; production build/test execution remains unverified. No GitHub Actions workflows or runs are configured. Findings recorded below; phase gate remains closed until remaining checks run in a development environment. |
-| 1 — Brand and foundation | PROVISIONAL CHANGES ONLY | Initial palette, typography, background, and wordmark integration committed; review after Phase 0 passes |
-| 2 — Catalogue | COMPLETE (Phase 2 exit gate) | Catalogue-specific gate verified 2026-10-13: rules documented; 26 products across 11 populated categories; no integrity errors; size base prices match lowest variants. Search, filtering, product details, related items, and size-price updates were verified in the live preview. Metadata/image-path guardrails were added, and assigned images render with a category-tinted CSS fallback layer. No real product photos were supplied or invented; prices and copy remain placeholders, and no stock is treated as authoritative. TypeScript passed; production build remains unverified. Phase 0 and Phase 1 gates remain open, so progression to Phase 3 is gated. |
+| 0 — Baseline audit | COMPLETE | Baseline audit verified 2026-10-13 on `feat/storefront-development`; working tree was clean. TypeScript passed and an isolated production build passed on Next.js 15.5.0, generating 33 static pages without touching the live preview output. No dedicated lint/test scripts, lockfile, or CI workflows are configured; the build completed its lint/type validation steps. Configuration findings and critical defects remain documented below for their owning phases. |
+| 1 — Brand and foundation | COMPLETE | Brand and responsive review completed 2026-10-13 at desktop and 390×844 mobile: supplied wordmark renders correctly; DM Serif Display/DM Sans, palette, and layout align with the direction; header/navigation and responsive rules were reviewed. Focus-visible outlines and reduced-motion handling are present. Title, description, and theme colour are defined. The supplied icon-only BlueBG SVG was selected for favicon metadata; no new brand image was created. No broken assets or obvious accessibility regressions were observed. |
+| 2 — Catalogue | COMPLETE (Phase 2 exit gate) | Catalogue-specific gate verified 2026-10-13: rules documented; 26 products across 11 populated categories; no integrity errors; size base prices match lowest variants. Search, filtering, product details, related items, and size-price updates were verified in the live preview. Metadata/image-path guardrails were added, and assigned images render with a category-tinted CSS fallback layer. No real product photos were supplied or invented; prices and copy remain placeholders, and no stock is treated as authoritative. TypeScript and isolated production build passed; the active preview output was left untouched. Phases 0 and 1 are now complete; Phase 3 remains NOT STARTED. |
 | 3 — Shopping experience | NOT STARTED | |
 | 4 — Checkout and delivery | NOT STARTED | |
 | 5 — Payment and order lifecycle | NOT STARTED | |
@@ -224,7 +224,7 @@ Update this section as work proceeds. Do not silently skip a phase.
 - No package lockfile is present at the repository root, so dependency resolution is not currently pinned reproducibly.
 - No `.github/workflows` directory was found on the working branch, and GitHub reports zero workflow runs for this branch.
 - GitHub reports the working branch is not protected; the no-merge-to-`main` rule is currently a documented workflow constraint rather than an enforced branch rule.
-- Type-check, test, and production-build commands have **not** been executed in a project runtime during this audit. Do not treat the project as build-verified.
+- `npm run typecheck` passed 2026-10-13. An isolated `npm run build` passed with Next.js 15.5.0 and generated 33 static pages; the build used a source snapshot and did not touch the active dev server `.next` directory. No dedicated lint or test script is configured, and no automated test suite is present.
 - Runtime configuration requires PostgreSQL via `DATABASE_URL` and a Paystack secret for payment flows. The documented delivery fee (₦3,500) and free-delivery threshold (₦75,000) are explicitly placeholders pending owner confirmation.
 - Catalogue prices, copy, variants, and images are documented as placeholders; static product data is currently the checkout pricing source of truth.
 
@@ -238,8 +238,7 @@ Update this section as work proceeds. Do not silently skip a phase.
 7. **Expected later-phase gaps:** no admin authentication or management surface is present in the reviewed schema/files. Do not add admin features before Phase 0 exits and the preceding catalogue, shopping, checkout, and payment phases are addressed.
 
 ### Phase 0 exit gate
-**Not yet passed.** Static inspection has identified concrete risks, but runtime type-check/build/test results remain outstanding. Next: run the available commands in a development environment, record exact outcomes, and distinguish runtime failures from static-review findings before approving Phase 1 work.
- 
+**Passed 2026-10-13.** The baseline report and critical findings are recorded; TypeScript and the isolated production build passed, and missing lint/test automation is explicitly documented. Outstanding security, checkout, and payment issues remain assigned to their later roadmap phases.
 ## Mandatory working protocol for every development session
 
 1. Confirm the repository and branch are `Bront888/Bworld-interiors` and `feat/storefront-development`.
@@ -252,4 +251,4 @@ Update this section as work proceeds. Do not silently skip a phase.
 8. Ask for or record approval at the gate before proceeding to the next phase.
 9. Do not merge into `main`, change branches, or skip phases without explicit user approval.
 
-**Current next action:** Phase 0 — perform and document the repository baseline audit. The visual changes already committed are provisional until the checks in Phase 0 and the review in Phase 1 are completed.
+**Current state:** Phases 0, 1, and 2 are recorded complete. Phase 3 — Shopping experience remains NOT STARTED; do not proceed until the user authorizes it.
