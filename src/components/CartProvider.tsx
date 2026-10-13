@@ -20,11 +20,14 @@ type Action =
   | { type: "remove"; key: string }
   | { type: "clear" };
 
-const MAX_QTY = 20;
+export const MAX_CART_LINE_QTY = 20;
 const STORAGE_KEY = "bworld-cart-v1";
 
 export const lineKey = (slug: string, size?: string | null, color?: string | null) =>
   [slug, size ?? "", color ?? ""].join("|");
+
+const clampQty = (qty: number) =>
+  Number.isFinite(qty) ? Math.max(1, Math.min(MAX_CART_LINE_QTY, Math.trunc(qty))) : 1;
 
 /**
  * Treat browser storage as untrusted and refresh saved lines against the current
@@ -44,8 +47,7 @@ function normalizeSavedLines(value: unknown): CartLine[] {
       (raw.color !== undefined && raw.color !== null && typeof raw.color !== "string") ||
       typeof raw.qty !== "number" ||
       !Number.isInteger(raw.qty) ||
-      raw.qty < 1 ||
-      raw.qty > MAX_QTY
+      raw.qty < 1
     ) continue;
 
     const product = getProduct(raw.slug);
@@ -55,11 +57,12 @@ function normalizeSavedLines(value: unknown): CartLine[] {
     const color = typeof raw.color === "string" ? raw.color : null;
     const unitPrice = unitPriceFor(product, size);
     if (unitPrice === null || !isValidColor(product, color)) continue;
+    const savedQty = Math.min(MAX_CART_LINE_QTY, raw.qty);
 
     const key = lineKey(product.slug, size, color);
     const existing = normalized.find((line) => line.key === key);
     if (existing) {
-      existing.qty = Math.min(MAX_QTY, existing.qty + raw.qty);
+      existing.qty = clampQty(existing.qty + savedQty);
     } else {
       normalized.push({
         key,
@@ -68,7 +71,7 @@ function normalizeSavedLines(value: unknown): CartLine[] {
         size,
         color,
         unitPrice,
-        qty: raw.qty,
+        qty: savedQty,
       });
     }
   }
@@ -84,15 +87,13 @@ function reducer(state: CartLine[], action: Action): CartLine[] {
       const existing = state.find((l) => l.key === action.line.key);
       if (existing) {
         return state.map((l) =>
-          l.key === existing.key ? { ...l, qty: Math.min(MAX_QTY, l.qty + action.line.qty) } : l,
+          l.key === existing.key ? { ...l, qty: clampQty(l.qty + action.line.qty) } : l,
         );
       }
-      return [...state, { ...action.line, qty: Math.min(MAX_QTY, action.line.qty) }];
+      return [...state, { ...action.line, qty: clampQty(action.line.qty) }];
     }
     case "qty":
-      return state
-        .map((l) => (l.key === action.key ? { ...l, qty: Math.min(MAX_QTY, action.qty) } : l))
-        .filter((l) => l.qty > 0);
+      return state.map((l) => (l.key === action.key ? { ...l, qty: clampQty(action.qty) } : l));
     case "remove":
       return state.filter((l) => l.key !== action.key);
     case "clear":

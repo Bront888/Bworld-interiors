@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCart } from "./CartProvider";
+import { MAX_CART_LINE_QTY, useCart } from "./CartProvider";
 import ProductVisual from "./ProductVisual";
 import { getProduct } from "@/lib/products";
 import { deliveryFor, naira, FREE_DELIVERY_OVER } from "@/lib/config";
@@ -64,9 +64,9 @@ export default function CartView() {
                 </button>
               </div>
               <div className="stepper" role="group" aria-label={`Quantity for ${l.name}`}>
-                <button type="button" onClick={() => setQty(l.key, l.qty - 1)} aria-label="Decrease quantity">−</button>
-                <span>{l.qty}</span>
-                <button type="button" onClick={() => setQty(l.key, l.qty + 1)} aria-label="Increase quantity">+</button>
+                <button type="button" onClick={() => setQty(l.key, l.qty - 1)} disabled={l.qty <= 1} aria-label="Decrease quantity">−</button>
+                <span aria-live="polite">{l.qty}</span>
+                <button type="button" onClick={() => setQty(l.key, l.qty + 1)} disabled={l.qty >= MAX_CART_LINE_QTY} aria-label="Increase quantity">+</button>
               </div>
               <p className="line-total">{naira(l.unitPrice * l.qty)}</p>
             </li>
