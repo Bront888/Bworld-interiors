@@ -14,22 +14,24 @@ enum OrderStatus {
 }
 
 model Order {
-  id           String      @id @default(cuid())
-  reference    String      @unique
-  status       OrderStatus @default(PENDING)
-  customerName String
-  email        String
-  phone        String
-  address      String
-  city         String
-  state        String
-  note         String?
-  items        Json
-  subtotal     Int
-  deliveryFee  Int
-  total        Int
-  paidAt       DateTime?
-  createdAt    DateTime    @default(now())
+  id                     String      @id @default(cuid())
+  reference              String      @unique
+  checkoutIdempotencyKey String?     @unique
+  authorizationUrl       String?
+  status                 OrderStatus @default(PENDING)
+  customerName           String
+  email                  String
+  phone                  String
+  address                String
+  city                   String
+  state                  String
+  note                   String?
+  items                  Json
+  subtotal               Int
+  deliveryFee            Int
+  total                  Int
+  paidAt                 DateTime?
+  createdAt              DateTime    @default(now())
 
   @@index([status, createdAt])
 }

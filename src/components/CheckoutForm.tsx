@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useCart } from "./CartProvider";
 import { deliveryFor, naira, NIGERIAN_STATES } from "@/lib/config";
@@ -9,7 +9,7 @@ export default function CheckoutForm() {
   const { lines, ready, subtotal } = useCart();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
+  const idempotencyKey = useRef<string | null>(null);
   const delivery = deliveryFor(subtotal);
   const total = subtotal + delivery;
 
@@ -18,29 +18,29 @@ export default function CheckoutForm() {
     if (submitting || lines.length === 0) return;
     setError(null);
     setSubmitting(true);
-
     const form = new FormData(e.currentTarget);
     const get = (k: string) => String(form.get(k) ?? "").trim();
+    const key = idempotencyKey.current ?? crypto.randomUUID();
+    idempotencyKey.current = key;
 
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Idempotency-Key": key },
         body: JSON.stringify({
           customer: {
-            name: get("name"),
-            email: get("email"),
-            phone: get("phone"),
-            address: get("address"),
-            city: get("city"),
-            state: get("state"),
-            note: get("note"),
+            name: get("name"), email: get("email"), phone: get("phone"),
+            address: get("address"), city: get("city"), state: get("state"), note: get("note"),
           },
-          items: lines.map((l) => ({ slug: l.slug, size: l.size ?? null, color: l.color ?? null, qty: l.qty })),
+          items: lines.map((line) => ({
+            slug: line.slug, size: line.size ?? null, color: line.color ?? null, qty: line.qty,
+          })),
         }),
       });
-      const data = (await res.json()) as { authorizationUrl?: string; error?: string };
+      const data = (await res.json()) as { authorizationUrl?: string; error?: string; code?: string };
       if (!res.ok || !data.authorizationUrl) {
+        if (data.code === "attempt_failed" || data.code === "idempotency_key_reused" ||
+            data.code === "payment_initialization_failed") idempotencyKey.current = null;
         throw new Error(data.error || "We couldn't start your payment. Please try again.");
       }
       window.location.href = data.authorizationUrl;
@@ -51,14 +51,11 @@ export default function CheckoutForm() {
   }
 
   if (!ready) return <div className="glass panel empty">Loading…</div>;
-
   if (lines.length === 0) {
     return (
       <div className="glass panel empty">
         <h2 className="display">Nothing to check out yet</h2>
-        <Link className="btn btn-primary" href="/shop">
-          Browse the shop
-        </Link>
+        <Link className="btn btn-primary" href="/shop">Browse the shop</Link>
       </div>
     );
   }
@@ -67,12 +64,10 @@ export default function CheckoutForm() {
     <div className="cart-layout">
       <form className="glass panel form" onSubmit={onSubmit}>
         <h2 className="summary-title">Delivery details</h2>
-
         <label className="field">
           <span>Full name</span>
           <input name="name" required autoComplete="name" minLength={2} maxLength={100} />
         </label>
-
         <div className="field-row">
           <label className="field">
             <span>Email</span>
@@ -83,12 +78,10 @@ export default function CheckoutForm() {
             <input name="phone" type="tel" required autoComplete="tel" minLength={7} maxLength={20} placeholder="0801 234 5678" />
           </label>
         </div>
-
         <label className="field">
           <span>Delivery address</span>
           <input name="address" required autoComplete="street-address" minLength={5} maxLength={200} />
         </label>
-
         <div className="field-row">
           <label className="field">
             <span>City / Area</span>
@@ -97,31 +90,18 @@ export default function CheckoutForm() {
           <label className="field">
             <span>State</span>
             <select name="state" required defaultValue="">
-              <option value="" disabled>
-                Select state
-              </option>
-              {NIGERIAN_STATES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
+              <option value="" disabled>Select state</option>
+              {NIGERIAN_STATES.map((state) => <option key={state} value={state}>{state}</option>)}
             </select>
           </label>
         </div>
-
         <label className="field">
           <span>Note (optional)</span>
           <textarea name="note" rows={3} maxLength={500} placeholder="Landmark, preferred delivery time…" />
         </label>
-
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-
+        {error && <p className="error" role="alert">{error}</p>}
         <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
-          {submitting ? "Redirecting to Paystack…" : `Pay ${naira(total)}`}
+          {submitting ? "Redirecting to Paystack…" : "Pay " + naira(total)}
         </button>
         <p className="muted small">You'll be taken to Paystack's secure page to pay by card, bank transfer or USSD.</p>
       </form>
@@ -129,13 +109,13 @@ export default function CheckoutForm() {
       <aside className="glass panel summary">
         <h2 className="summary-title">Your order</h2>
         <ul className="mini-lines">
-          {lines.map((l) => (
-            <li key={l.key}>
+          {lines.map((line) => (
+            <li key={line.key}>
               <span>
-                {l.qty} × {l.name}
-                {(l.size || l.color) && <small> ({[l.size, l.color].filter(Boolean).join(", ")})</small>}
+                {line.qty} × {line.name}
+                {(line.size || line.color) && <small> ({[line.size, line.color].filter(Boolean).join(", ")})</small>}
               </span>
-              <b>{naira(l.unitPrice * l.qty)}</b>
+              <b>{naira(line.unitPrice * line.qty)}</b>
             </li>
           ))}
         </ul>
@@ -144,9 +124,7 @@ export default function CheckoutForm() {
           <div><dt>Delivery</dt><dd>{delivery === 0 ? "Free" : naira(delivery)}</dd></div>
           <div className="grand"><dt>Total</dt><dd>{naira(total)}</dd></div>
         </dl>
-        <Link href="/cart" className="link-btn">
-          ← Edit cart
-        </Link>
+        <Link href="/cart" className="link-btn">← Edit cart</Link>
       </aside>
     </div>
   );

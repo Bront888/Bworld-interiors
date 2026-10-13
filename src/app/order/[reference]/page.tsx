@@ -18,8 +18,7 @@ export default async function OrderPage({ params }: { params: Params }) {
   let order = await prisma.order.findUnique({ where: { reference } });
   if (!order) notFound();
 
-  // Customer just came back from Paystack: confirm with Paystack directly
-  // (the webhook may arrive a moment later, or not at all on localhost).
+  // Customer just came back from Paystack: confirm with Paystack directly.
   if (order.status === "PENDING") {
     try {
       const tx = await verifyTransaction(reference);
@@ -29,27 +28,25 @@ export default async function OrderPage({ params }: { params: Params }) {
         await markOrderFailed(reference);
         order = (await prisma.order.findUnique({ where: { reference } })) ?? order;
       }
-    } catch (err) {
-      console.error("[order] verify failed", err);
+    } catch {
+      console.error("[order] payment verification failed");
     }
   }
 
   const items = order.items as unknown as OrderItem[];
   const paid = order.status === "PAID";
   const failed = order.status === "FAILED";
-
-  const help = `Hello Bworld Interiors, my order reference is ${order.reference}.`;
+  const help = "Hello Bworld Interiors, my order reference is " + order.reference + ".";
 
   return (
     <section className="section">
       {paid && <ClearCartOnPaid />}
-
       <div className="glass panel order-card">
-        <span className={`status status-${order.status.toLowerCase()}`}>
+        <span className={"status status-" + order.status.toLowerCase()}>
           {paid ? "Payment received" : failed ? "Payment not completed" : "Awaiting payment confirmation"}
         </span>
         <h1 className="display">
-          {paid ? `Thank you, ${order.customerName.split(" ")[0]}!` : failed ? "That payment didn't go through" : "Almost there…"}
+          {paid ? "Thank you!" : failed ? "That payment didn't go through" : "Almost there…"}
         </h1>
         <p className="lead">
           {paid
@@ -58,19 +55,17 @@ export default async function OrderPage({ params }: { params: Params }) {
               ? "No money was taken for this order. You can try again from your cart."
               : "We haven't received confirmation yet. Refresh in a moment; if you were charged, message us with your reference."}
         </p>
-
         <p className="muted small">
           Reference: <b>{order.reference}</b>
         </p>
-
         <ul className="mini-lines">
-          {items.map((i) => (
-            <li key={`${i.slug}-${i.size}-${i.color}`}>
+          {items.map((item) => (
+            <li key={[item.slug, item.size, item.color].join("-")}>
               <span>
-                {i.qty} × {i.name}
-                {(i.size || i.color) && <small> ({[i.size, i.color].filter(Boolean).join(", ")})</small>}
+                {item.qty} × {item.name}
+                {(item.size || item.color) && <small> ({[item.size, item.color].filter(Boolean).join(", ")})</small>}
               </span>
-              <b>{naira(i.unitPrice * i.qty)}</b>
+              <b>{naira(item.unitPrice * item.qty)}</b>
             </li>
           ))}
         </ul>
@@ -79,11 +74,7 @@ export default async function OrderPage({ params }: { params: Params }) {
           <div><dt>Delivery</dt><dd>{order.deliveryFee === 0 ? "Free" : naira(order.deliveryFee)}</dd></div>
           <div className="grand"><dt>Total</dt><dd>{naira(order.total)}</dd></div>
         </dl>
-
-        <p className="muted small">
-          Deliver to: {order.address}, {order.city}, {order.state}
-        </p>
-
+        <p className="muted small">Delivery details are on file. Our team will contact you to arrange delivery.</p>
         <div className="hero-actions">
           <Link href={failed ? "/cart" : "/shop"} className="btn btn-primary">
             {failed ? "Back to cart" : "Continue shopping"}
