@@ -6,7 +6,6 @@ import { MAX_CART_LINE_QTY, useCart, lineKey } from "./CartProvider";
 import ProductVisual from "./ProductVisual";
 import { naira } from "@/lib/config";
 import { isValidColor, unitPriceFor, type Product } from "@/lib/products";
-import { whatsappEnabled, whatsappLink, WHATSAPP_SLOW_NOTE } from "@/lib/whatsapp";
 
 export default function ProductPurchase({ product }: { product: Product }) {
   const router = useRouter();
@@ -56,14 +55,6 @@ export default function ProductPurchase({ product }: { product: Product }) {
     if (!addLine()) return;
     router.push("/checkout");
   }
-
-  const waMessage = [
-    "Hello Bworld Interiors, I'd like to order:",
-    `• ${product.name}${size ? ` (${size})` : ""}${color ? `, ${color}` : ""} × ${qty}`,
-    `Price: ${unitPrice === null ? "Unavailable" : naira(unitPrice * qty)}`,
-    "",
-    "Please confirm availability and delivery.",
-  ].join("\n");
 
   return (
     <div className="product-layout">
@@ -128,23 +119,13 @@ export default function ProductPurchase({ product }: { product: Product }) {
         </div>
 
         <div className="order-choice">
-          <p className="order-choice-title">How would you like to order?</p>
+          <p className="order-choice-title">Choose how to continue</p>
 
           <button type="button" className="btn btn-primary btn-block" onClick={orderOnline} disabled={!ready || !validSelection}>
-            Order online · {unitPrice === null ? "—" : naira(unitPrice * qty)}
+            Continue to order · {unitPrice === null ? "—" : naira(unitPrice * qty)}
           </button>
-          <p className="muted small">Pay by card, transfer or USSD. Confirmed instantly.</p>
 
-          {whatsappEnabled && validSelection && (
-            <>
-              <a className="btn btn-ghost btn-block" href={whatsappLink(waMessage)} target="_blank" rel="noopener noreferrer">
-                Order on WhatsApp
-              </a>
-              <p className="muted small">{WHATSAPP_SLOW_NOTE}</p>
-            </>
-          )}
-
-          <button type="button" className="link-btn" onClick={addToCart} disabled={!ready || !validSelection}>
+          <button type="button" className="btn btn-ghost btn-block" onClick={addToCart} disabled={!ready || !validSelection}>
             {!ready ? "Preparing cart…" : "Or add to cart and keep shopping"}
           </button>
           {feedback && <p className="muted small" role="status" aria-live="polite">{feedback}</p>}
