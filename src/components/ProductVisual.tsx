@@ -95,10 +95,18 @@ export default function ProductVisual({ category, tones, image, alt, tint, class
 
   if (image) {
     return (
-      <div className={`visual ${className}`}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={image} alt={alt} className="visual-img" />
-      </div>
+      <div
+        className={`visual ${className}`}
+        style={{
+          "--tone-a": tint ?? a,
+          "--tone-b": b,
+          backgroundImage: `url("${image}"), linear-gradient(150deg, var(--tone-a), var(--tone-b))`,
+          backgroundPosition: "center",
+          backgroundSize: "cover",
+        } as React.CSSProperties}
+        role="img"
+        aria-label={alt}
+      />
     );
   }
 

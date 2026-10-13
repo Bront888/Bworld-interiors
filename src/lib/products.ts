@@ -45,7 +45,7 @@ export type Product = {
   slug: string;
   name: string;
   category: string; // Category["slug"]
-  /** Base ("from") price in Naira. Ignored per-size when `sizes` is set. */
+  /** Base price in Naira; must match the lowest size price when sizes are defined. */
   price: number;
   sizes?: SizeOption[];
   colors?: ColorOption[];
@@ -424,6 +424,7 @@ export function catalogueIntegrityErrors(): string[] {
   const errors: string[] = [];
   const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
   const hexPattern = /^#[0-9a-fA-F]{6}$/;
+  const productImagePathPattern = /^\/products\/[a-z0-9][a-z0-9_-]*\.(?:avif|jpe?g|png|webp)$/i;
   const seenCategorySlugs = new Set<string>();
   const validCategorySlugs = new Set<string>();
 
@@ -433,6 +434,11 @@ export function catalogueIntegrityErrors(): string[] {
     seenCategorySlugs.add(category.slug);
     validCategorySlugs.add(category.slug);
     if (!category.name.trim()) errors.push(`Category "${category.slug}" has an empty name.`);
+    if (!category.tagline.trim()) errors.push(`Category "${category.slug}" has an empty tagline.`);
+
+    if (category.tones.some((tone) => !hexPattern.test(tone))) {
+      errors.push(`Category "${category.slug}" has an invalid tone colour.`);
+    }
   }
 
   const seenProductSlugs = new Set<string>();
@@ -443,6 +449,11 @@ export function catalogueIntegrityErrors(): string[] {
     seenProductSlugs.add(product.slug);
 
     if (!product.name.trim()) errors.push(`Product "${label}" has an empty name.`);
+    if (!product.blurb.trim()) errors.push(`Product "${label}" has an empty description.`);
+    if (product.details.length === 0) errors.push(`Product "${label}" must include at least one detail.`);
+    if (product.image !== undefined && !productImagePathPattern.test(product.image)) {
+      errors.push(`Product "${label}" image must use a local /products/<slug>.<format> path.`);
+    }
     if (!validCategorySlugs.has(product.category)) {
       errors.push(`Product "${label}" references unknown category "${product.category}".`);
     }
