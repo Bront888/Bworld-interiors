@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { MAX_CART_LINE_QTY, useCart, lineKey } from "./CartProvider";
+import { useCart, lineKey } from "./CartProvider";
+import { MAX_QTY } from "@/lib/cart";
 import ProductVisual from "./ProductVisual";
 import { naira } from "@/lib/config";
 import { isValidColor, unitPriceFor, type Product } from "@/lib/products";
@@ -23,11 +24,11 @@ export default function ProductPurchase({ product }: { product: Product }) {
     if (!ready || unitPrice === null || !validSelection) return false;
     const key = lineKey(product.slug, size, color);
     const existingQty = lines.find((line) => line.key === key)?.qty ?? 0;
-    const remainingQty = MAX_CART_LINE_QTY - existingQty;
+    const remainingQty = MAX_QTY - existingQty;
     if (remainingQty < qty) {
       setFeedback(
         remainingQty === 0
-          ? `Maximum ${MAX_CART_LINE_QTY} of this variant is already in your cart.`
+          ? `Maximum ${MAX_QTY} of this variant is already in your cart.`
           : `You can add ${remainingQty} more of this variant. Adjust the quantity or cart before ordering.`,
       );
       return false;
@@ -40,6 +41,9 @@ export default function ProductPurchase({ product }: { product: Product }) {
       color,
       unitPrice,
       qty,
+      category: product.category,
+      image: product.images[0] ?? null,
+      colorHex: selectedColor?.hex ?? null,
     });
     setFeedback("Added to cart.");
     return true;
@@ -60,8 +64,7 @@ export default function ProductPurchase({ product }: { product: Product }) {
     <div className="product-layout">
       <ProductVisual
         category={product.category}
-        tones={product.tones}
-        image={product.image}
+        image={product.images[0]}
         alt={product.name}
         tint={selectedColor?.hex}
         className="product-hero"
@@ -115,7 +118,7 @@ export default function ProductPurchase({ product }: { product: Product }) {
         <div className="stepper stepper-lg" role="group" aria-label="Quantity">
           <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label="Decrease quantity">−</button>
           <span aria-live="polite">{qty}</span>
-          <button type="button" onClick={() => setQty((q) => Math.min(MAX_CART_LINE_QTY, q + 1))} disabled={qty >= MAX_CART_LINE_QTY} aria-label="Increase quantity">+</button>
+          <button type="button" onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))} disabled={qty >= MAX_QTY} aria-label="Increase quantity">+</button>
         </div>
 
         <div className="order-choice">

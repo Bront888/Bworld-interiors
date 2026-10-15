@@ -151,6 +151,8 @@ Tasks:
 
 ## Phase 6 — Admin access and security foundation
 
+**Status: IN PROGRESS — admin foundation integrated; verification pending.**
+
 **Purpose:** Create a private administrative surface before exposing management actions.
 
 Tasks:
@@ -161,6 +163,15 @@ Tasks:
 - Ensure ordinary shoppers cannot access admin data or mutate catalogue/orders.
 
 **Exit gate:** Unauthenticated and non-admin access is denied in both UI and API tests; secrets and customer data are not exposed.
+
+### Phase 6 integration notes — 2026-10-15
+
+- Integrated the admin-dashboard foundation into the current working branch while preserving later checkout/payment work and the requested two-button product selection flow.
+- The foundation uses a random httpOnly session token, stores only its hash, checks sessions server-side for protected pages/actions/APIs, and validates same-origin mutations. These code paths still need live denial and session tests.
+- Login currently locks an account after repeated failures but has no shared per-IP rate limit. This can both leave password spraying less constrained and let repeated attempts temporarily lock a known admin account.
+- The Prisma models are in Supabase public schema. Before using the Data API or production, verify grants/RLS and ensure anonymous/authenticated roles cannot read or mutate admin sessions, admin users, customer orders, or private product records. No live Supabase schema changes were made.
+- Checkout now resolves current ACTIVE products from the database and retains UUID idempotency. The existing catalogue needs a one-time seed in development; the new seed skips any non-empty product table and creates no image assets.
+- No admin login/API denial test, database migration, live catalogue CRUD, image upload, or production build has been verified yet. Phase 6 remains open.
 
 ## Phase 7 — Admin catalogue and inventory management
 
@@ -255,9 +266,9 @@ Update this section as work proceeds. Do not silently skip a phase.
 | 2 — Catalogue | COMPLETE (Phase 2 exit gate) | Catalogue-specific gate verified 2026-10-13: rules documented; 26 products across 11 populated categories; no integrity errors; size base prices match lowest variants. Search, filtering, product details, related items, and size-price updates were verified in the live preview. Metadata/image-path guardrails were added, and assigned images render with a category-tinted CSS fallback layer. No real product photos were supplied or invented; prices and copy remain placeholders, and no stock is treated as authoritative. TypeScript and isolated production build passed; the active preview output was left untouched. Phases 0 and 1 are complete. |
 | 3 — Shopping experience | COMPLETE (manual Phase 3 acceptance verified) | Multi-variant UI matrix verified 2026-10-13 in the live preview: Classic Cotton Bedsheet Set retained Single/Blush ×3, King/Sage ×1, and Single/Cream ×1 as three lines; the duplicate combination merged, prices were ₦14,000/₦29,000 as catalogued, and a King/Sage quantity edit/removal left sibling lines independent. The same cart survived refresh. Decor Book Stack: Classics required no size/colour selection, used its ₦11,000 base price, and survived refresh. Existing unrelated cart data was preserved. Broader desktop/390×844 browse-to-cart review, quantity cap, totals, hydration gating, and empty state were also verified; TypeScript passed and the live dev routes compiled without a runtime overlay. Persisted malformed/stale-data cases are documented in the Phase 3 test plan; implementation was source-reviewed, but those automated cases remain pending Phase 10 because no test runner is configured. Product selection now presents only “Continue to order” and “Or add to cart and keep shopping”; the cart retains checkout and WhatsApp ordering. The updated labels/actions were verified without changing cart contents. |
 | 4 — Checkout and delivery | COMPLETE (Phase 4 exit gate) | Verified 2026-10-13: test-mode Paystack checkout with fake customer data created one database-backed order using server-calculated pricing and delivery; exact replay with the same UUID idempotency key returned the same authorization URL, and the database count was one. Earlier malformed-root/null-item requests returned HTTP 400. TypeScript and Prisma schema validation passed. Delivery fee/threshold remain configurable placeholders pending owner confirmation; the test payment was not completed. See Phase 4 execution notes. |
-| 5 — Payment and order lifecycle | IN PROGRESS | See Phase 5 execution notes. |
-| 6 — Admin security | NOT STARTED | |
-| 7 — Admin catalogue/inventory | NOT STARTED | |
+| 5 — Payment and order lifecycle | COMPLETE (2026-10-15) | Test-mode payment, duplicate/invalid webhook handling, amount/currency checks, and the seven focused checks are recorded in Phase 5 execution notes. |
+| 6 — Admin security | IN PROGRESS | Admin login/session and route/API guards are present; authorization denial, rate limiting, Supabase access controls, and live verification remain. |
+| 7 — Admin catalogue/inventory | NOT STARTED | The imported WIP contains catalogue-management code; Phase 7 has not passed its gate and must not be marked complete. |
 | 8 — Admin order operations | NOT STARTED | |
 | 9 — WhatsApp/configuration | NOT STARTED | |
 | 10 — Quality and regression | NOT STARTED | |

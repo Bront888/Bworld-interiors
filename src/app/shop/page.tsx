@@ -2,9 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import ProductCard from "@/components/ProductCard";
-import { categories, getCategory, products } from "@/lib/products";
+import { categories, getCategory } from "@/lib/products";
+import { activeCountsByCategory, listProducts } from "@/lib/catalogue";
 
 export const metadata: Metadata = { title: "Shop" };
+
+// Products are managed from /admin, so this page must always show the live catalogue.
+export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<{ category?: string; q?: string }>;
 
@@ -15,16 +19,14 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
   // An unknown category must not silently fall back to the full catalogue.
   if (category && !active) notFound();
 
-  const query = (q ?? "").trim().toLowerCase();
-
-  const list = products.filter((p) => {
-    if (active && p.category !== active.slug) return false;
-    if (query) {
-      const hay = `${p.name} ${p.blurb} ${p.details.join(" ")} ${getCategory(p.category)?.name ?? ""}`.toLowerCase();
-      if (!hay.includes(query)) return false;
-    }
-    return true;
-  });
+  const query = (q ?? "").trim().slice(0, 80);
+  const [list, counts] = await Promise.all([
+    listProducts({ category: active?.slug, query }),
+    activeCountsByCategory(),
+  ]);
+  // Only offer filters for groups that currently have something to buy.
+  const liveCategories = categories.filter((c) => (counts[c.slug] ?? 0) > 0 || c.slug === active?.slug);
+  const storeIsEmpty = Object.keys(counts).length === 0;
 
   return (
     <section className="section">
@@ -35,32 +37,41 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
         </div>
         <form action="/shop" className="search glass">
           {active && <input type="hidden" name="category" value={active.slug} />}
-          <input type="search" name="q" defaultValue={q ?? ""} placeholder="Search products…" aria-label="Search products" />
+          <input type="search" name="q" defaultValue={q ?? ""} placeholder="Search products…" aria-label="Search products" maxLength={80} />
           <button type="submit" className="btn btn-primary">
             Search
           </button>
         </form>
       </div>
 
-      <div className="chips filter-row" role="navigation" aria-label="Categories">
-        <Link href={query ? `/shop?q=${encodeURIComponent(q!.trim())}` : "/shop"} className={`chip ${!active ? "is-active" : ""}`}>
-          All
-        </Link>
-        {categories.map((c) => (
-          <Link key={c.slug} href={`/shop?${new URLSearchParams({ category: c.slug, ...(query ? { q: q!.trim() } : {}) }).toString()}`} className={`chip ${active?.slug === c.slug ? "is-active" : ""}`}>
-            {c.name}
+      {liveCategories.length > 0 && (
+        <div className="chips filter-row" role="navigation" aria-label="Categories">
+          <Link href="/shop" className={`chip ${!active ? "is-active" : ""}`}>
+            All
           </Link>
-        ))}
-      </div>
+          {liveCategories.map((c) => (
+            <Link key={c.slug} href={`/shop?category=${c.slug}`} className={`chip ${active?.slug === c.slug ? "is-active" : ""}`}>
+              {c.name}
+            </Link>
+          ))}
+        </div>
+      )}
 
       {list.length === 0 ? (
-        <div className="glass panel empty">
-          <h2 className="display">Nothing matched</h2>
-          <p className="muted">Try a different word, or browse all categories.</p>
-          <Link href="/shop" className="btn btn-primary">
-            Clear filters
-          </Link>
-        </div>
+        storeIsEmpty ? (
+          <div className="glass panel empty">
+            <h2 className="display">Our collection is on its way</h2>
+            <p className="muted">We&apos;re adding new pieces right now. Please check back soon.</p>
+          </div>
+        ) : (
+          <div className="glass panel empty">
+            <h2 className="display">Nothing matched</h2>
+            <p className="muted">Try a different word, or browse all categories.</p>
+            <Link href="/shop" className="btn btn-primary">
+              Clear filters
+            </Link>
+          </div>
+        )
       ) : (
         <div className="product-grid">
           {list.map((p) => (

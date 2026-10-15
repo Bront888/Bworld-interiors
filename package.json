@@ -9,7 +9,10 @@
     "postinstall": "prisma generate",
     "db:push": "prisma db push",
     "typecheck": "tsc --noEmit",
-    "test:payment": "node --experimental-strip-types --test src/lib/payment-integrity.test.mjs"
+    "test:payment": "node --experimental-strip-types --test src/lib/payment-integrity.test.mjs",
+    "admin:create": "node scripts/create-admin.mjs",
+    "test": "node --conditions=react-server --import tsx --test \"tests/*.test.ts\"",
+    "db:seed": "node --import tsx scripts/seed-catalogue.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.0.0",
@@ -23,6 +26,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "prisma": "^6.0.0",
-    "typescript": "^5"
+    "typescript": "^5",
+    "tsx": "^4.23.15"
   }
 }

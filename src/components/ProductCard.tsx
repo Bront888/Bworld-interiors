@@ -9,12 +9,7 @@ export default function ProductCard({ product }: { product: Product }) {
 
   return (
     <Link href={`/product/${product.slug}`} className="glass card product-card">
-      <ProductVisual
-        category={product.category}
-        tones={product.tones}
-        image={product.image}
-        alt={product.name}
-      />
+      <ProductVisual category={product.category} image={product.images[0]} alt={product.name} />
       <div className="card-body">
         <span className="eyebrow">{cat?.name}</span>
         <h3 className="card-title">{product.name}</h3>

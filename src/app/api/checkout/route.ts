@@ -4,12 +4,14 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { initializeTransaction } from "@/lib/paystack";
 import { markOrderFailed, type OrderItem } from "@/lib/orders";
-import { getProduct, isValidColor, unitPriceFor } from "@/lib/products";
+import { getActiveProductsBySlug } from "@/lib/catalogue";
+import { isValidColor, unitPriceFor } from "@/lib/products";
 import { deliveryFor, NIGERIAN_STATES } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
 type RecordValue = Record<string, unknown>;
+type WantedItem = { slug: string; size: string | null; color: string | null; qty: number };
 const isRecord = (value: unknown): value is RecordValue =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 const bad = (error: string, status = 400, code?: string) =>
@@ -24,14 +26,13 @@ type CheckoutCustomer = {
   city: string; state: string; note: string | null;
 };
 
-function sameItems(saved: Prisma.JsonValue, current: OrderItem[]) {
-  if (!Array.isArray(saved) || saved.length !== current.length) return false;
+function sameItems(saved: Prisma.JsonValue, requested: WantedItem[]) {
+  if (!Array.isArray(saved) || saved.length !== requested.length) return false;
   return saved.every((value, index) => {
     if (!isRecord(value)) return false;
-    const item = current[index];
-    return value.slug === item.slug && value.name === item.name &&
-      value.size === item.size && value.color === item.color &&
-      value.unitPrice === item.unitPrice && value.qty === item.qty;
+    const item = requested[index];
+    return value.slug === item.slug && (value.size ?? null) === item.size &&
+      (value.color ?? null) === item.color && value.qty === item.qty;
   });
 }
 
@@ -39,19 +40,14 @@ function sameRequest(
   order: {
     customerName: string; email: string; phone: string; address: string;
     city: string; state: string; note: string | null; items: Prisma.JsonValue;
-    subtotal: number; deliveryFee: number; total: number;
   },
   customer: CheckoutCustomer,
-  items: OrderItem[],
-  subtotal: number,
-  deliveryFee: number,
-  total: number,
+  items: WantedItem[],
 ) {
   return order.customerName === customer.name && order.email === customer.email &&
     order.phone === customer.phone && order.address === customer.address &&
     order.city === customer.city && order.state === customer.state &&
-    order.note === customer.note && sameItems(order.items, items) &&
-    order.subtotal === subtotal && order.deliveryFee === deliveryFee && order.total === total;
+    order.note === customer.note && sameItems(order.items, items);
 }
 
 function existingOrderResponse(
@@ -105,48 +101,76 @@ export async function POST(req: Request) {
     return bad("Your cart is empty or contains too many items.");
   }
 
-  const items: OrderItem[] = [];
+  // Validate the request shape and combine duplicate variants before looking up live prices.
+  const wanted: WantedItem[] = [];
   const itemIndexes = new Map<string, number>();
   for (const candidate of body.items) {
     if (!isRecord(candidate)) return bad("Your cart contains an invalid item. Please review your cart.");
     const raw = candidate;
-    const product = typeof raw.slug === "string" ? getProduct(raw.slug) : undefined;
-    const qty = raw.qty;
     if ((raw.size !== undefined && raw.size !== null && typeof raw.size !== "string") ||
         (raw.color !== undefined && raw.color !== null && typeof raw.color !== "string")) {
       return bad("Your cart contains an invalid variant selection. Please review your cart.");
     }
-    const size = typeof raw.size === "string" ? raw.size : null;
-    const color = typeof raw.color === "string" ? raw.color : null;
-    if (!product || typeof qty !== "number" || !Number.isInteger(qty) || qty < 1 || qty > 20) {
+    const qty = raw.qty;
+    if (typeof raw.slug !== "string" || !raw.slug || typeof qty !== "number" || !Number.isInteger(qty) || qty < 1 || qty > 20) {
       return bad("One of the items in your cart is no longer available. Please review your cart.");
     }
-    const unitPrice = unitPriceFor(product, size);
-    if (unitPrice === null || !isValidColor(product, color)) {
-      return bad("Please re-select a valid size and colour for an item in your cart.");
-    }
-
-    const key = JSON.stringify([product.slug, size, color]);
+    const item: WantedItem = {
+      slug: raw.slug.slice(0, 120),
+      size: typeof raw.size === "string" ? raw.size : null,
+      color: typeof raw.color === "string" ? raw.color : null,
+      qty,
+    };
+    const key = JSON.stringify([item.slug, item.size, item.color]);
     const priorIndex = itemIndexes.get(key);
     if (priorIndex === undefined) {
-      itemIndexes.set(key, items.length);
-      items.push({ slug: product.slug, name: product.name, size, color, unitPrice, qty });
+      itemIndexes.set(key, wanted.length);
+      wanted.push(item);
     } else {
-      const combinedQty = items[priorIndex].qty + qty;
+      const combinedQty = wanted[priorIndex].qty + qty;
       if (combinedQty > 20) return bad("A product variant cannot exceed 20 items. Please review your cart.");
-      items[priorIndex].qty = combinedQty;
+      wanted[priorIndex].qty = combinedQty;
     }
+  }
+
+  // A replay returns the original payment link even if catalogue prices have changed
+  // since the first request. The idempotency key is bound to customer and selections.
+  try {
+    const existing = await prisma.order.findUnique({ where: { checkoutIdempotencyKey: idempotencyKey } });
+    if (existing) {
+      return existingOrderResponse(existing, sameRequest(existing, customer, wanted));
+    }
+  } catch (err) {
+    console.error("[checkout] could not check request key", err);
+    return bad("We couldn't check your order. Please try again shortly.", 500);
+  }
+
+  let products: Awaited<ReturnType<typeof getActiveProductsBySlug>>;
+  try {
+    products = await getActiveProductsBySlug(wanted.map((item) => item.slug));
+  } catch (err) {
+    console.error("[checkout] could not load products", err);
+    return bad("We couldn't check product availability. Please try again shortly.", 500);
+  }
+
+  const items: OrderItem[] = [];
+  for (const item of wanted) {
+    const product = products.get(item.slug);
+    if (!product) return bad("One of the items in your cart is no longer available. Please review your cart.");
+    const unitPrice = unitPriceFor(product, item.size);
+    if (unitPrice === null || !isValidColor(product, item.color)) {
+      return bad("Please re-select a valid size and colour for an item in your cart.");
+    }
+    items.push({ slug: product.slug, name: product.name, size: item.size, color: item.color, unitPrice, qty: item.qty });
   }
 
   const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.qty, 0);
   const deliveryFee = deliveryFor(subtotal);
   const total = subtotal + deliveryFee;
 
-  let order = await prisma.order.findUnique({ where: { checkoutIdempotencyKey: idempotencyKey } });
-  if (order) return existingOrderResponse(order, sameRequest(order, customer, items, subtotal, deliveryFee, total));
-
   const reference = "BW-" + Date.now().toString(36).toUpperCase() + "-" +
     randomBytes(16).toString("hex").toUpperCase();
+  let order;
   try {
     order = await prisma.order.create({
       data: {
@@ -160,7 +184,7 @@ export async function POST(req: Request) {
   } catch (error) {
     if (isRecord(error) && error.code === "P2002") {
       const duplicate = await prisma.order.findUnique({ where: { checkoutIdempotencyKey: idempotencyKey } });
-      if (duplicate) return existingOrderResponse(duplicate, sameRequest(duplicate, customer, items, subtotal, deliveryFee, total));
+      if (duplicate) return existingOrderResponse(duplicate, sameRequest(duplicate, customer, wanted));
     }
     console.error("[checkout] order persistence failed");
     return bad("We couldn't save your order. Please try again shortly.", 500);
