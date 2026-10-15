@@ -4,7 +4,8 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { initializeTransaction } from "@/lib/paystack";
 import { markOrderFailed, type OrderItem } from "@/lib/orders";
-import { getProduct, isValidColor, unitPriceFor } from "@/lib/products";
+import { getActiveProductsBySlug } from "@/lib/catalogue";
+import { isValidColor, unitPriceFor } from "@/lib/products";
 import { deliveryFor, NIGERIAN_STATES } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
@@ -48,33 +49,54 @@ export async function POST(req: Request) {
     return bad("Your cart is empty.");
   }
 
-  const items: OrderItem[] = [];
+  // First pass: structure only. JSON is untrusted: entries such as null, arrays
+  // and primitives must produce a validation response, not an unhandled TypeError.
+  type Wanted = { slug: string; size: string | null; color: string | null; qty: number };
+  const wanted: Wanted[] = [];
   for (const candidate of body.items) {
-    // JSON is untrusted: entries such as null, arrays, and primitive values
-    // must produce a validation response rather than an unhandled TypeError.
     if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
       return bad("Your cart contains an invalid item. Please review your cart.");
     }
     const raw = candidate as Record<string, unknown>;
-    const product = typeof raw.slug === "string" ? getProduct(raw.slug) : undefined;
-    const qty = raw.qty;
     if (
       (raw.size !== undefined && raw.size !== null && typeof raw.size !== "string") ||
       (raw.color !== undefined && raw.color !== null && typeof raw.color !== "string")
     ) {
       return bad("Your cart contains an invalid variant selection. Please review your cart.");
     }
-    const size = typeof raw.size === "string" ? raw.size : null;
-    const color = typeof raw.color === "string" ? raw.color : null;
-
-    if (!product || typeof qty !== "number" || !Number.isInteger(qty) || qty < 1 || qty > 20) {
+    const qty = raw.qty;
+    if (typeof raw.slug !== "string" || typeof qty !== "number" || !Number.isInteger(qty) || qty < 1 || qty > 20) {
       return bad("One of the items in your cart is no longer available. Please review your cart.");
     }
-    const unitPrice = unitPriceFor(product, size);
-    if (unitPrice === null || !isValidColor(product, color)) {
+    wanted.push({
+      slug: raw.slug.slice(0, 120),
+      size: typeof raw.size === "string" ? raw.size : null,
+      color: typeof raw.color === "string" ? raw.color : null,
+      qty,
+    });
+  }
+
+  // Second pass: price everything from the live catalogue. Only ACTIVE products
+  // can be bought, so archived items are rejected here even if still in a cart.
+  let products: Awaited<ReturnType<typeof getActiveProductsBySlug>>;
+  try {
+    products = await getActiveProductsBySlug(wanted.map((w) => w.slug));
+  } catch (err) {
+    console.error("[checkout] could not load products", err);
+    return bad("We couldn't check product availability. Please try again shortly.", 500);
+  }
+
+  const items: OrderItem[] = [];
+  for (const w of wanted) {
+    const product = products.get(w.slug);
+    if (!product) {
+      return bad("One of the items in your cart is no longer available. Please review your cart.");
+    }
+    const unitPrice = unitPriceFor(product, w.size);
+    if (unitPrice === null || !isValidColor(product, w.color)) {
       return bad(`Please re-select the size/colour for "${product.name}".`);
     }
-    items.push({ slug: product.slug, name: product.name, size, color, unitPrice, qty });
+    items.push({ slug: product.slug, name: product.name, size: w.size, color: w.color, unitPrice, qty: w.qty });
   }
 
   const subtotal = items.reduce((n, i) => n + i.unitPrice * i.qty, 0);

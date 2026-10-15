@@ -1,11 +1,16 @@
 import Link from "next/link";
 import ProductCard from "@/components/ProductCard";
 import ProductVisual from "@/components/ProductVisual";
-import { categories, featuredProducts, productsIn } from "@/lib/products";
+import { categories } from "@/lib/products";
+import { activeCountsByCategory, listFeatured } from "@/lib/catalogue";
 import { FREE_DELIVERY_OVER, naira } from "@/lib/config";
 
-export default function Home() {
-  const featured = featuredProducts();
+// Products are managed from /admin, so this page must always show the live catalogue.
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const [featured, counts] = await Promise.all([listFeatured(), activeCountsByCategory()]);
+  const liveCategories = categories.filter((c) => (counts[c.slug] ?? 0) > 0);
 
   return (
     <>
@@ -24,9 +29,11 @@ export default function Home() {
             <Link href="/shop" className="btn btn-primary">
               Shop the collection
             </Link>
-            <Link href="/shop?category=fur-duvets" className="btn btn-ghost">
-              Fur duvets
-            </Link>
+            {(counts["fur-duvets"] ?? 0) > 0 && (
+              <Link href="/shop?category=fur-duvets" className="btn btn-ghost">
+                Fur duvets
+              </Link>
+            )}
           </div>
         </div>
 
@@ -47,41 +54,54 @@ export default function Home() {
       </section>
 
       {/* ------------------------------------------------------ categories */}
-      <section className="section">
-        <div className="section-head">
-          <h2 className="display">Shop by room</h2>
-          <Link href="/shop" className="link-btn">
-            View everything →
-          </Link>
-        </div>
-        <div className="cat-grid">
-          {categories.map((c) => (
-            <Link key={c.slug} href={`/shop?category=${c.slug}`} className="glass card cat-card">
-              <ProductVisual category={c.slug} alt={c.name} />
-              <div className="card-body">
-                <h3 className="card-title">{c.name}</h3>
-                <p className="muted small">{c.tagline}</p>
-                <span className="eyebrow">{productsIn(c.slug).length} styles</span>
-              </div>
+      {liveCategories.length > 0 ? (
+        <section className="section">
+          <div className="section-head">
+            <h2 className="display">Shop by room</h2>
+            <Link href="/shop" className="link-btn">
+              View everything →
             </Link>
-          ))}
-        </div>
-      </section>
+          </div>
+          <div className="cat-grid">
+            {liveCategories.map((c) => (
+              <Link key={c.slug} href={`/shop?category=${c.slug}`} className="glass card cat-card">
+                <ProductVisual category={c.slug} alt={c.name} />
+                <div className="card-body">
+                  <h3 className="card-title">{c.name}</h3>
+                  <p className="muted small">{c.tagline}</p>
+                  <span className="eyebrow">
+                    {counts[c.slug]} {counts[c.slug] === 1 ? "style" : "styles"}
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : (
+        <section className="section">
+          <div className="glass panel empty">
+            <h2 className="display">Our collection is on its way</h2>
+            <p className="muted">We&apos;re adding new pieces right now. Please check back soon.</p>
+          </div>
+        </section>
+      )}
 
       {/* --------------------------------------------------------- featured */}
-      <section className="section">
-        <div className="section-head">
-          <h2 className="display">Customer favourites</h2>
-          <Link href="/shop" className="link-btn">
-            Shop all →
-          </Link>
-        </div>
-        <div className="product-grid">
-          {featured.map((p) => (
-            <ProductCard key={p.slug} product={p} />
-          ))}
-        </div>
-      </section>
+      {featured.length > 0 && (
+        <section className="section">
+          <div className="section-head">
+            <h2 className="display">Customer favourites</h2>
+            <Link href="/shop" className="link-btn">
+              Shop all →
+            </Link>
+          </div>
+          <div className="product-grid">
+            {featured.map((p) => (
+              <ProductCard key={p.slug} product={p} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* ----------------------------------------------------- how it works */}
       <section className="section">

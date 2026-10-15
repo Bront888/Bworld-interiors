@@ -1,14 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useCart } from "./CartProvider";
 import { deliveryFor, naira, NIGERIAN_STATES } from "@/lib/config";
 
 export default function CheckoutForm() {
-  const { lines, ready, subtotal } = useCart();
+  const { lines, ready, subtotal, refresh, removedNames } = useCart();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Make sure the prices shown here match the live catalogue before the customer pays.
+  useEffect(() => {
+    if (ready) void refresh();
+  }, [ready, refresh]);
 
   const delivery = deliveryFor(subtotal);
   const total = subtotal + delivery;
@@ -67,6 +72,13 @@ export default function CheckoutForm() {
     <div className="cart-layout">
       <form className="glass panel form" onSubmit={onSubmit}>
         <h2 className="summary-title">Delivery details</h2>
+
+        {removedNames.length > 0 && (
+          <p className="notice" role="status">
+            {removedNames.join(", ")} {removedNames.length === 1 ? "is" : "are"} no longer available and{" "}
+            {removedNames.length === 1 ? "was" : "were"} removed from your order.
+          </p>
+        )}
 
         <label className="field">
           <span>Full name</span>

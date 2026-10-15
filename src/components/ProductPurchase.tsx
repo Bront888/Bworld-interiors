@@ -15,6 +15,7 @@ export default function ProductPurchase({ product }: { product: Product }) {
   const [color, setColor] = useState<string | null>(product.colors?.[0]?.name ?? null);
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
+  const [imageIndex, setImageIndex] = useState(0);
 
   const unitPrice = unitPriceFor(product, size);
   const validSelection = unitPrice !== null && isValidColor(product, color);
@@ -30,6 +31,9 @@ export default function ProductPurchase({ product }: { product: Product }) {
       color,
       unitPrice,
       qty,
+      category: product.category,
+      image: product.images[0] ?? null,
+      colorHex: selectedColor?.hex ?? null,
     });
   }
 
@@ -54,14 +58,34 @@ export default function ProductPurchase({ product }: { product: Product }) {
 
   return (
     <div className="product-layout">
-      <ProductVisual
-        category={product.category}
-        tones={product.tones}
-        image={product.image}
-        alt={product.name}
-        tint={selectedColor?.hex}
-        className="product-hero"
-      />
+      <div className="product-media">
+        <ProductVisual
+          category={product.category}
+          image={product.images[imageIndex] ?? product.images[0]}
+          alt={product.name}
+          tint={selectedColor?.hex}
+          className="product-hero"
+          eager
+        />
+        {product.images.length > 1 && (
+          <ul className="thumbs" aria-label="Product photos">
+            {product.images.map((src, i) => (
+              <li key={src}>
+                <button
+                  type="button"
+                  className={`thumb ${i === imageIndex ? "is-active" : ""}`}
+                  aria-label={`Show photo ${i + 1} of ${product.images.length}`}
+                  aria-pressed={i === imageIndex}
+                  onClick={() => setImageIndex(i)}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={src} alt="" loading="lazy" decoding="async" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       <div className="glass panel product-panel">
         <h1 className="display product-title">{product.name}</h1>

@@ -5,11 +5,11 @@ import { getCategory, type Pattern } from "@/lib/products";
 
 type Props = {
   category: string;
-  tones?: [string, string];
-  image?: string;
+  image?: string | null;
   alt: string;
   tint?: string; // optional colour swatch override (selected colour)
   className?: string;
+  eager?: boolean; // above-the-fold images should not be lazy-loaded
 };
 
 function Motif({ pattern }: { pattern: Pattern }) {
@@ -88,16 +88,16 @@ function Motif({ pattern }: { pattern: Pattern }) {
   }
 }
 
-export default function ProductVisual({ category, tones, image, alt, tint, className = "" }: Props) {
+export default function ProductVisual({ category, image, alt, tint, className = "", eager = false }: Props) {
   const cat = getCategory(category);
-  const [a, b] = tones ?? cat?.tones ?? ["#eee", "#ccc"];
+  const [a, b] = cat?.tones ?? ["#eee", "#ccc"];
   const pattern: Pattern = cat?.pattern ?? "sheet";
 
   if (image) {
     return (
       <div className={`visual ${className}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={image} alt={alt} className="visual-img" />
+        <img src={image} alt={alt} className="visual-img" loading={eager ? "eager" : "lazy"} decoding="async" />
       </div>
     );
   }

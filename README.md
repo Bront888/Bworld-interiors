@@ -11,8 +11,9 @@ Bathing Robes · Decoration Flowers · Decoration Novels.
 ```bash
 cp .env.example .env        # then fill in the values (see below)
 npm install
-npx prisma db push          # creates the Orders table in your Postgres database
-npm run dev                 # http://localhost:3000
+npx prisma db push          # creates the database tables (orders, products, photos, admin accounts)
+npm run admin:create        # creates YOUR admin login (asks for an email and password)
+npm run dev                 # http://localhost:3000  (admin: http://localhost:3000/admin)
 ```
 
 ### Environment variables (`.env`)
@@ -37,20 +38,26 @@ npm run dev                 # http://localhost:3000
 
 Orders live in the `Order` table. View them with `npx prisma studio`.
 
-## Edit the catalogue
+## Manage products (admin dashboard)
 
-Everything is in [`src/lib/products.ts`](src/lib/products.ts): categories, products, sizes, colours and prices.
+Sign in at `/admin` with the account made by `npm run admin:create`. From the dashboard you can:
 
-> **All prices, sizes, colours and descriptions are placeholders: replace them with your real ones.**
+- **Add** products with photos, sizes, colours and prices.
+- **Edit** anything except a product's web address.
+- **Archive** a product to hide it from the shop (it can't be bought, but past orders keep working) and **Restore** it later.
+- **Delete** a product permanently, only if no order has ever contained it. Otherwise archive it.
+- Add more admins and change your password under **Account**.
 
-Product images: put files in `public/products/` and set `image: "/products/your-file.jpg"` on the product. Until then,
-each product shows a glass-style illustration tile in its colour.
+The shop starts empty: there are no demo products. Categories (Curtains, Duvets, …) are a fixed list in
+[`src/lib/products.ts`](src/lib/products.ts); everything else is managed from the dashboard.
 
 Delivery fee and free-delivery threshold are in [`src/lib/config.ts`](src/lib/config.ts).
+
+Run `npm test` for the unit tests.
 
 ## Going live checklist
 
 - Swap to your **live** Paystack key and register the webhook URL.
 - Set `NEXT_PUBLIC_SITE_URL` to your real domain.
-- Add real product photos and confirm prices/delivery fees.
+- Add your real products in `/admin` and confirm delivery fees.
 - Deploy (Vercel works well) with the same environment variables.

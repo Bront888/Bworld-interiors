@@ -1,14 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { useCart } from "./CartProvider";
 import ProductVisual from "./ProductVisual";
-import { getProduct } from "@/lib/products";
 import { deliveryFor, naira, FREE_DELIVERY_OVER } from "@/lib/config";
 import { whatsappEnabled, whatsappLink, WHATSAPP_SLOW_NOTE } from "@/lib/whatsapp";
 
 export default function CartView() {
-  const { lines, ready, subtotal, setQty, remove } = useCart();
+  const { lines, ready, subtotal, setQty, remove, refresh, removedNames } = useCart();
+
+  // Re-check prices and availability whenever the cart page is opened.
+  useEffect(() => {
+    if (ready) void refresh();
+  }, [ready, refresh]);
+
   const delivery = deliveryFor(subtotal);
   const total = subtotal + delivery;
 
@@ -17,6 +23,12 @@ export default function CartView() {
   if (lines.length === 0) {
     return (
       <div className="glass panel empty">
+        {removedNames.length > 0 && (
+          <p className="notice" role="status">
+            {removedNames.join(", ")} {removedNames.length === 1 ? "is" : "are"} no longer available and{" "}
+            {removedNames.length === 1 ? "was" : "were"} removed from your cart.
+          </p>
+        )}
         <h2 className="display">Your cart is empty</h2>
         <p className="muted">Browse the collection and add something lovely.</p>
         <Link className="btn btn-primary" href="/shop">
@@ -41,17 +53,21 @@ export default function CartView() {
 
   return (
     <div className="cart-layout">
+      {removedNames.length > 0 && (
+        <p className="notice cart-notice" role="status">
+          {removedNames.join(", ")} {removedNames.length === 1 ? "is" : "are"} no longer available and{" "}
+          {removedNames.length === 1 ? "was" : "were"} removed from your cart.
+        </p>
+      )}
       <ul className="cart-lines">
         {lines.map((l) => {
-          const product = getProduct(l.slug);
           return (
             <li key={l.key} className="glass cart-line">
               <ProductVisual
-                category={product?.category ?? ""}
-                tones={product?.tones}
-                image={product?.image}
+                category={l.category ?? ""}
+                image={l.image}
                 alt={l.name}
-                tint={product?.colors?.find((c) => c.name === l.color)?.hex}
+                tint={l.colorHex ?? undefined}
                 className="cart-thumb"
               />
               <div className="cart-info">

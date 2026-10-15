@@ -3,29 +3,27 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import ProductPurchase from "@/components/ProductPurchase";
 import ProductCard from "@/components/ProductCard";
-import { getCategory, getProduct, products, productsIn } from "@/lib/products";
+import { getCategory } from "@/lib/products";
+import { getActiveProduct, relatedProducts } from "@/lib/catalogue";
+
+// Products are managed from /admin: always render from the live catalogue.
+export const dynamic = "force-dynamic";
 
 type Params = Promise<{ slug: string }>;
 
-export function generateStaticParams() {
-  return products.map((p) => ({ slug: p.slug }));
-}
-
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug } = await params;
-  const product = getProduct(slug);
+  const product = await getActiveProduct(slug);
   return product ? { title: product.name, description: product.blurb } : {};
 }
 
 export default async function ProductPage({ params }: { params: Params }) {
   const { slug } = await params;
-  const product = getProduct(slug);
+  const product = await getActiveProduct(slug);
   if (!product) notFound();
 
   const category = getCategory(product.category);
-  const related = productsIn(product.category)
-    .filter((p) => p.slug !== product.slug)
-    .slice(0, 3);
+  const related = await relatedProducts(product.category, product.slug, 3);
 
   return (
     <>

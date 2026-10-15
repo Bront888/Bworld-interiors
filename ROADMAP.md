@@ -202,8 +202,8 @@ Update this section as work proceeds. Do not silently skip a phase.
 | 3 — Shopping experience | NOT STARTED | |
 | 4 — Checkout and delivery | NOT STARTED | |
 | 5 — Payment and order lifecycle | NOT STARTED | |
-| 6 — Admin security | NOT STARTED | |
-| 7 — Admin catalogue/inventory | NOT STARTED | |
+| 6 — Admin security | CODE WRITTEN, NOT RUN | On branch `feat/admin-dashboard` (see admin phases below). Email+password login, hashed sessions, middleware + per-route checks. Never executed: needs `db push` and a real test on a dev machine. |
+| 7 — Admin catalogue/inventory | CODE WRITTEN, NOT RUN | On branch `feat/admin-dashboard`. Products now live in the database; demo catalogue removed. Never executed against a database. |
 | 8 — Admin order operations | NOT STARTED | |
 | 9 — WhatsApp/configuration | NOT STARTED | |
 | 10 — Quality and regression | NOT STARTED | |
@@ -240,6 +240,22 @@ Update this section as work proceeds. Do not silently skip a phase.
 ### Phase 0 exit gate
 **Not yet passed.** Static inspection has identified concrete risks, but runtime type-check/build/test results remain outstanding. Next: run the available commands in a development environment, record exact outcomes, and distinguish runtime failures from static-review findings before approving Phase 1 work.
  
+## Admin dashboard: work phases (branch `feat/admin-dashboard`)
+
+Split into small phases so each session does one piece. Branch is based on `feat/storefront-development`; do not merge until the owner approves.
+
+| Step | What | Status |
+|---|---|---|
+| A | Database tables (products, photos, admin users, sessions); admin login/logout; route protection; account page; `npm run admin:create` | Code written. Unit tests pass (password, validation, images, cart). Not run against a real database. |
+| B | Admin product management: add, edit, archive/restore, delete-if-never-ordered; sizes, colours, prices; photo upload | Code written. Type-checked only against a stub. |
+| C | Storefront and checkout read from the database; cart re-checks prices/availability; demo products gone | Code written. Same caveat. |
+| D | **Run it for real** on a dev machine: `npm install`, `npx prisma db push`, `npm run admin:create`, then click through add/edit/archive/delete/upload, a Paystack test checkout, and archived-product rejection. Fix what breaks. | NEXT. Needs the owner's PC (the cloud sandbox cannot reach Prisma's engine download or Google Fonts). |
+| E | Independent code review of auth, admin APIs and checkout (an attempted review hit a usage limit and returned nothing) | Not done. |
+| F | Hardening: per-IP login rate limit, `npm run lint`/CI, image storage review for production host limits | Not started. |
+| G | Optional extras: editable categories, admin order list (Phase 8), low-stock/availability | Not started. |
+
+Sandbox limits seen: `binaries.prisma.sh` and `fonts.googleapis.com` are blocked, so Prisma client generation, `next build` and database queries could not be run there.
+
 ## Mandatory working protocol for every development session
 
 1. Confirm the repository and branch are `Bront888/Bworld-interiors` and `feat/storefront-development`.
