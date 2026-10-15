@@ -55,11 +55,11 @@ function sameRequest(
 }
 
 function existingOrderResponse(
-  order: { status: string; authorizationUrl: string | null },
+  order: { reference: string; status: string; authorizationUrl: string | null },
   matches: boolean,
 ) {
   if (!matches) return bad("This checkout request was already used. Please submit again.", 409, "idempotency_key_reused");
-  if (order.authorizationUrl) return NextResponse.json({ authorizationUrl: order.authorizationUrl });
+  if (order.authorizationUrl) return NextResponse.json({ authorizationUrl: order.authorizationUrl, reference: order.reference });
   if (order.status === "FAILED") {
     return bad("The previous payment attempt failed. Please submit again to start a new attempt.", 409, "attempt_failed");
   }

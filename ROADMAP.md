@@ -118,6 +118,7 @@ Tasks:
 - Delivery fee and free-delivery threshold can be configured with NEXT_PUBLIC_DELIVERY_FEE and NEXT_PUBLIC_FREE_DELIVERY_OVER. Defaults (₦3,500 and ₦75,000) remain placeholders pending owner confirmation.
 - Verified: Prisma Client generation; Prisma schema validation; npm run typecheck; malformed JSON-root and null-item POSTs to the live dev route both returned HTTP 400. No order or Paystack transaction was created during these checks.
 - Verified on 2026-10-13: Supabase-backed checkout persisted a fake-customer order using a Paystack test key and a server-derived total. Replaying the exact body with the same UUID idempotency key returned the same authorization URL; the database contained one order for that key. The test payment was not completed. Prisma schema validation and TypeScript passed. Delivery fee and threshold remain configurable placeholders pending owner confirmation. No production build was run.
+- Reverified 2026-10-15: the first checkout and exact replay both returned HTTP 200 with matching authorization URL and reference. Supabase contained exactly one order for that idempotency key (5 orders total); it remains PENDING. No payment was completed.
 
 ### Customer account scope decision
 
@@ -135,6 +136,13 @@ Tasks:
 - Ensure an order is never displayed as paid without verified evidence.
 
 **Exit gate:** Automated/manual test cases demonstrate safe payment confirmation, correct totals, idempotency, and failure handling.
+
+### Phase 5 execution notes — 2026-10-15
+
+- The return page now treats redirects as prompts to verify and checks Paystack status, reference, NGN currency, and exact expected amount before changing order state. The webhook validates the signature and successful-event status/currency/amount shape. Shared payment checks reject mismatched order evidence; conditional updates keep PAID idempotent and allow valid success evidence to recover a previously FAILED order.
+- Added the test:payment npm script with seven no-dependency checks for status, reference, currency, exact/safe amount, and failed-result matching. TypeScript and all seven focused tests passed.
+- Live local-route checks: invalid signature returned 401; a signed wrong-amount success event and its duplicate were acknowledged without changing the existing test order; wrong currency returned 400; an unknown signed reference was acknowledged without creating or changing an order. The test order remained PENDING and the database count remained one for its key.
+- Not complete: no real successful payment or successful paid-state transition was exercised. Duplicate successful-event handling, provider/network failure behavior, and broader out-of-order event cases still need verification. No payment was completed.
 
 ## Phase 6 — Admin access and security foundation
 
@@ -242,7 +250,7 @@ Update this section as work proceeds. Do not silently skip a phase.
 | 2 — Catalogue | COMPLETE (Phase 2 exit gate) | Catalogue-specific gate verified 2026-10-13: rules documented; 26 products across 11 populated categories; no integrity errors; size base prices match lowest variants. Search, filtering, product details, related items, and size-price updates were verified in the live preview. Metadata/image-path guardrails were added, and assigned images render with a category-tinted CSS fallback layer. No real product photos were supplied or invented; prices and copy remain placeholders, and no stock is treated as authoritative. TypeScript and isolated production build passed; the active preview output was left untouched. Phases 0 and 1 are complete. |
 | 3 — Shopping experience | COMPLETE (manual Phase 3 acceptance verified) | Multi-variant UI matrix verified 2026-10-13 in the live preview: Classic Cotton Bedsheet Set retained Single/Blush ×3, King/Sage ×1, and Single/Cream ×1 as three lines; the duplicate combination merged, prices were ₦14,000/₦29,000 as catalogued, and a King/Sage quantity edit/removal left sibling lines independent. The same cart survived refresh. Decor Book Stack: Classics required no size/colour selection, used its ₦11,000 base price, and survived refresh. Existing unrelated cart data was preserved. Broader desktop/390×844 browse-to-cart review, quantity cap, totals, hydration gating, and empty state were also verified; TypeScript passed and the live dev routes compiled without a runtime overlay. Persisted malformed/stale-data cases are documented in the Phase 3 test plan; implementation was source-reviewed, but those automated cases remain pending Phase 10 because no test runner is configured. Product selection now presents only “Continue to order” and “Or add to cart and keep shopping”; the cart retains checkout and WhatsApp ordering. The updated labels/actions were verified without changing cart contents. |
 | 4 — Checkout and delivery | COMPLETE (Phase 4 exit gate) | Verified 2026-10-13: test-mode Paystack checkout with fake customer data created one database-backed order using server-calculated pricing and delivery; exact replay with the same UUID idempotency key returned the same authorization URL, and the database count was one. Earlier malformed-root/null-item requests returned HTTP 400. TypeScript and Prisma schema validation passed. Delivery fee/threshold remain configurable placeholders pending owner confirmation; the test payment was not completed. See Phase 4 execution notes. |
-| 5 — Payment and order lifecycle | NOT STARTED | |
+| 5 — Payment and order lifecycle | IN PROGRESS | See Phase 5 execution notes. |
 | 6 — Admin security | NOT STARTED | |
 | 7 — Admin catalogue/inventory | NOT STARTED | |
 | 8 — Admin order operations | NOT STARTED | |

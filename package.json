@@ -8,7 +8,8 @@
     "start": "next start",
     "postinstall": "prisma generate",
     "db:push": "prisma db push",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:payment": "node --experimental-strip-types --test src/lib/payment-integrity.test.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.0.0",

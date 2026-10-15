@@ -4,6 +4,9 @@ import { markOrderPaid } from "@/lib/orders";
 
 export const dynamic = "force-dynamic";
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+
 // Paystack calls this URL after a payment. Set it in your dashboard:
 // Settings → API Keys & Webhooks → Webhook URL = https://YOUR-DOMAIN/api/paystack/webhook
 export async function POST(req: Request) {
@@ -14,17 +17,33 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   }
 
-  let event: { event?: string; data?: { reference?: string; amount?: number } };
+  let event: unknown;
   try {
     event = JSON.parse(raw);
   } catch {
     return NextResponse.json({ error: "Bad payload" }, { status: 400 });
   }
+  if (!isRecord(event)) return NextResponse.json({ error: "Bad payload" }, { status: 400 });
 
-  if (event.event === "charge.success" && event.data?.reference && typeof event.data.amount === "number") {
-    await markOrderPaid(event.data.reference, event.data.amount);
+  if (event.event === "charge.success") {
+    const data = event.data;
+    if (
+      !isRecord(data) ||
+      data.status !== "success" ||
+      typeof data.reference !== "string" ||
+      !Number.isSafeInteger(data.amount) ||
+      data.currency !== "NGN"
+    ) {
+      return NextResponse.json({ error: "Invalid payment event" }, { status: 400 });
+    }
+    await markOrderPaid(data.reference, {
+      status: data.status,
+      reference: data.reference,
+      amount: data.amount as number,
+      currency: data.currency,
+    });
   }
 
-  // Always answer 200 quickly so Paystack doesn't keep retrying.
+  // Unknown references and unrelated signed events are acknowledged without mutation.
   return NextResponse.json({ received: true });
 }

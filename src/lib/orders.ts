@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "./db";
+import { isSuccessfulPaystackPayment, type PaystackPaymentEvidence } from "./payment-integrity";
 
 export type OrderItem = {
   slug: string;
@@ -10,26 +11,30 @@ export type OrderItem = {
   qty: number;
 };
 
+export type VerifiedPaystackTransaction = PaystackPaymentEvidence;
+
 /**
- * Marks an order PAID, but only if the amount Paystack collected matches the
- * order total. Safe to call repeatedly (webhook + redirect can both fire).
+ * Marks an order PAID only when a verified Paystack result matches the order.
+ * Conditional updates make webhook/return retries idempotent; valid success
+ * evidence can recover an order marked FAILED by an earlier failure response.
  */
-export async function markOrderPaid(reference: string, amountKobo: number) {
+export async function markOrderPaid(reference: string, transaction: VerifiedPaystackTransaction) {
   const order = await prisma.order.findUnique({ where: { reference } });
   if (!order) return null;
-  if (order.status === "PAID") return order;
 
-  if (amountKobo !== order.total * 100) {
-    console.error(
-      `[orders] amount mismatch for ${reference}: paid ${amountKobo} kobo, expected ${order.total * 100}`,
-    );
+  const matches = isSuccessfulPaystackPayment(order.reference, order.total, transaction);
+
+  if (!matches) {
+    console.error("[orders] payment verification did not match the stored order.");
     return order;
   }
+  if (order.status === "PAID") return order;
 
-  return prisma.order.update({
-    where: { reference },
+  await prisma.order.updateMany({
+    where: { reference, status: { in: ["PENDING", "FAILED"] } },
     data: { status: "PAID", paidAt: new Date() },
   });
+  return prisma.order.findUnique({ where: { reference } });
 }
 
 export async function markOrderFailed(reference: string) {

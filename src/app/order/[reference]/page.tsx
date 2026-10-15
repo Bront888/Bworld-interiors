@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/db";
 import { verifyTransaction } from "@/lib/paystack";
+import { isFailedPaystackPayment, isSuccessfulPaystackPayment } from "@/lib/payment-integrity";
 import { markOrderFailed, markOrderPaid, type OrderItem } from "@/lib/orders";
 import ClearCartOnPaid from "@/components/ClearCartOnPaid";
 import { naira } from "@/lib/config";
@@ -18,13 +19,14 @@ export default async function OrderPage({ params }: { params: Params }) {
   let order = await prisma.order.findUnique({ where: { reference } });
   if (!order) notFound();
 
-  // Customer just came back from Paystack: confirm with Paystack directly.
+  // A browser redirect is only a prompt to verify. Match all provider fields before
+  // changing the order state; mismatches remain pending for later reconciliation.
   if (order.status === "PENDING") {
     try {
       const tx = await verifyTransaction(reference);
-      if (tx.status === "success") {
-        order = (await markOrderPaid(reference, tx.amount)) ?? order;
-      } else if (tx.status === "failed" || tx.status === "reversed") {
+      if (isSuccessfulPaystackPayment(order.reference, order.total, tx)) {
+        order = (await markOrderPaid(reference, tx)) ?? order;
+      } else if (isFailedPaystackPayment(order.reference, order.total, tx)) {
         await markOrderFailed(reference);
         order = (await prisma.order.findUnique({ where: { reference } })) ?? order;
       }
