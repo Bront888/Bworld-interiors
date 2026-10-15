@@ -125,6 +125,8 @@ Tasks:
 Customer accounts are separate from the Phase 6 admin security work. Keep guest checkout available and leave the Phase 4 checkout/idempotency exit gate unchanged. Defer customer authentication until Phase 4 checkout and Phase 5 payment/order integrity have passed; schedule a dedicated customer accounts phase before launch. Proposed scope: established email/password authentication with email verification and password recovery, secure sessions, rate limiting, and server-side authorization; associate authenticated orders with the verified customer and protect private order history. Keep guest orders independent and provide secure, high-entropy order retrieval with minimal public data. Decide safe linking of existing guest orders and required schema migration/backfill before implementation. No customer auth implementation is included in Phase 4.
 ## Phase 5 — Payment and order lifecycle integrity
 
+**Status: COMPLETE — 2026-10-15.**
+
 **Purpose:** Ensure orders reflect verified payment outcomes.
 
 Tasks:
@@ -142,7 +144,10 @@ Tasks:
 - The return page now treats redirects as prompts to verify and checks Paystack status, reference, NGN currency, and exact expected amount before changing order state. The webhook validates the signature and successful-event status/currency/amount shape. Shared payment checks reject mismatched order evidence; conditional updates keep PAID idempotent and allow valid success evidence to recover a previously FAILED order.
 - Added the test:payment npm script with seven no-dependency checks for status, reference, currency, exact/safe amount, and failed-result matching. TypeScript and all seven focused tests passed.
 - Live local-route checks: invalid signature returned 401; a signed wrong-amount success event and its duplicate were acknowledged without changing the existing test order; wrong currency returned 400; an unknown signed reference was acknowledged without creating or changing an order. The test order remained PENDING and the database count remained one for its key.
-- Not complete: no real successful payment or successful paid-state transition was exercised. Duplicate successful-event handling, provider/network failure behavior, and broader out-of-order event cases still need verification. No payment was completed.
+- **Verified 2026-10-15 in Paystack test mode using the existing Phase 4 test order.** The hosted test checkout returned to the storefront order page, which showed “Payment received” for the expected ₦17,500 total. No live funds moved and no new order was created.
+- Replayed the same correctly signed charge.success webhook twice: both requests returned HTTP 200 and acknowledged receipt. The database retained exactly one order for the existing idempotency key with status PAID and total ₦17,500.
+- Failure and out-of-order checks: invalid signature returned 401; wrong-amount success replay did not change the order; wrong currency returned 400; unknown signed reference was acknowledged without mutation; a signed charge.failed event arriving after payment was acknowledged without downgrading the PAID order. A Paystack test-mode verification lookup for a fabricated nonexistent reference returned HTTP 400 and no success result. Network-timeout fault injection was not run.
+- npm run test:payment passed all 7 checks. Combined with the manual return-page, duplicate-webhook, mismatch, and provider-error checks, the Phase 5 exit gate is met.
 
 ## Phase 6 — Admin access and security foundation
 
