@@ -122,7 +122,7 @@ Tasks:
 
 ### Customer account scope decision
 
-Customer accounts are separate from the Phase 6 admin security work. Keep guest checkout available and leave the Phase 4 checkout/idempotency exit gate unchanged. Defer customer authentication until Phase 4 checkout and Phase 5 payment/order integrity have passed; schedule a dedicated customer accounts phase before launch. Proposed scope: established email/password authentication with email verification and password recovery, secure sessions, rate limiting, and server-side authorization; associate authenticated orders with the verified customer and protect private order history. Keep guest orders independent and provide secure, high-entropy order retrieval with minimal public data. Decide safe linking of existing guest orders and required schema migration/backfill before implementation. No customer auth implementation is included in Phase 4.
+Customer accounts are separate from Phase 4 checkout and must not block its verified guest-checkout path. Keep guest checkout available. **Initiation decision:** begin the unified identity/access design after the Phase 5 payment/order-integrity exit gate is verified and the initial read-only security audit findings have been reviewed and triaged. Start customer authentication during Phase 6, alongside the admin security foundation, before exposing customer order history or launching publicly. Use one reviewed session/security approach but strictly separate customer and admin roles and authorization policies. Customer scope: email/password authentication, email verification, password recovery, secure sessions/cookie settings, rate limiting and server-side authorization; associate authenticated orders with the verified customer and protect private order history. Keep guest orders independent and provide secure, high-entropy order retrieval with minimal public data. Decide safe linking of existing guest orders and required schema migration/backfill before implementation. No customer auth implementation is included in Phase 4.
 ## Phase 5 — Payment and order lifecycle integrity
 
 **Status: COMPLETE — 2026-10-15.**
@@ -148,6 +148,43 @@ Tasks:
 - Replayed the same correctly signed charge.success webhook twice: both requests returned HTTP 200 and acknowledged receipt. The database retained exactly one order for the existing idempotency key with status PAID and total ₦17,500.
 - Failure and out-of-order checks: invalid signature returned 401; wrong-amount success replay did not change the order; wrong currency returned 400; unknown signed reference was acknowledged without mutation; a signed charge.failed event arriving after payment was acknowledged without downgrading the PAID order. A Paystack test-mode verification lookup for a fabricated nonexistent reference returned HTTP 400 and no success result. Network-timeout fault injection was not run.
 - npm run test:payment passed all 7 checks. Combined with the manual return-page, duplicate-webhook, mismatch, and provider-error checks, the Phase 5 exit gate is met.
+
+
+## Phase 5A — Security audit and remediation gate
+
+**Status: REQUIRED — audit findings not yet reviewed.**
+
+**Purpose:** Establish the security baseline before implementing broader identity/admin surfaces or approving a production launch.
+
+**Execution policy:** The first audit is read-only. Report evidence and severity first; do not edit application code or configuration until findings are reviewed and remediation is explicitly authorized.
+
+**Audit scope:**
+- Secrets: environment handling, ignored files, repository history, client bundles, API responses and logs. Treat the previously exposed Paystack test key as compromised; rotate it before any further Paystack requests. Never use live credentials during development.
+- Checkout and Paystack: server-side price/variant/quantity validation, idempotency and concurrency, transaction reference/amount/currency verification, webhook signature validation, duplicate/replayed/out-of-order events, failure recovery, and separation of payment status from browser redirects.
+- Prisma/PostgreSQL/Supabase: database privileges, connection configuration, schema/migration safety, exposed APIs and Row Level Security where applicable, access to customer/order data, backups and restore procedures.
+- Customer privacy: guest-order retrieval, customer-order ownership, data minimization, retention/deletion, safe logging, and privacy-request handling.
+- Identity/admin: current absence or presence of auth controls, session/cookie security, password storage/recovery, email verification, server-side role-based access control, and privilege-escalation paths.
+- Application/API: validation, injection, CSRF protections where applicable, rate limiting, security headers, safe errors and sensitive-data leakage.
+- Dependencies/deployment: vulnerable packages, lockfile/reproducibility, deployment environment variables, HTTPS, monitoring, incident response and recovery.
+- Legal/operations: assess applicable Nigerian data-protection duties, including the Nigeria Data Protection Act 2023 and relevant NDPC requirements, plus privacy notice, terms, refunds/cancellations, delivery policy, processors and breach response. This review is not a legal-compliance certification; obtain qualified advice where needed.
+
+**Deliverables:**
+- Findings ranked Critical, High, Medium, Low or Informational.
+- Evidence and affected file/line where available; exploitability and impact.
+- Clear distinction between confirmed vulnerabilities, roadmap gaps and items needing verification.
+- Prioritized remediation plan and regression-test plan.
+
+**Acceptance criteria:**
+- Critical and High findings are resolved and retested before production release, or explicitly reviewed and accepted by an authorized decision-maker where appropriate.
+- No secrets are emitted in browser bundles, public API responses or logs; exposed credentials are rotated and contained.
+- Payment, order-ownership and admin-authorization controls have documented tests.
+- Dependency/configuration, backup/recovery and privacy/legal review results are recorded.
+- Security checks are reproducible and actual results are documented; unrun checks are never reported as passed.
+
+**Exit gate:** Findings have been reviewed; remediation priorities are agreed; launch-blocking findings are tracked to verified resolution. Production launch remains blocked until all release-blocking security findings pass retest and the launch decision is documented. This gate does not authorize code changes by itself.
+
+**Relationship to authentication:** After Phase 5 passes and the initial audit report is reviewed/triaged, begin Phase 6 identity and access work. Customer accounts and admin access must be implemented with server-side authorization and distinct roles; guest checkout remains available. Do not defer customer authentication until after launch.
+
 
 ## Phase 6 — Admin access and security foundation
 
