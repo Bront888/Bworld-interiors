@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { initializeTransaction } from "@/lib/paystack";
+import { initializeTransaction, syncPaystackCustomer } from "@/lib/paystack";
 import { markOrderFailed, type OrderItem } from "@/lib/orders";
 import { getActiveProductsBySlug } from "@/lib/catalogue";
 import { isValidColor, unitPriceFor } from "@/lib/products";
@@ -192,6 +192,11 @@ export async function POST(req: Request) {
 
   try {
     const origin = process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin;
+    try {
+      await syncPaystackCustomer({ email: customer.email, name: customer.name, phone: customer.phone });
+    } catch {
+      console.error("[checkout] Paystack customer sync failed");
+    }
     const tx = await initializeTransaction({
       email: customer.email, amountKobo: total * 100, reference,
       callbackUrl: origin.replace(/\/$/, "") + "/order/" + reference,
