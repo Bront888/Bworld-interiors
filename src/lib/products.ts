@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Catalogue types and pure helpers. Safe to import from client AND server code.
 //
-// Product data itself lives in the database and is managed from /admin.
+// Product data itself lives in the database and is managed from /b/admin.
 // Product groups ("categories") are a fixed list below; products reference them
 // by slug.
 // ---------------------------------------------------------------------------

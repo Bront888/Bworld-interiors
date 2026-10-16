@@ -53,7 +53,7 @@ export const getAdmin = cache(async (): Promise<AdminIdentity | null> => {
 
 export async function requireAdmin(): Promise<AdminIdentity> {
   const admin = await getAdmin();
-  if (!admin) redirect("/admin/login");
+  if (!admin) redirect("/b/admin/login");
   return admin;
 }
 

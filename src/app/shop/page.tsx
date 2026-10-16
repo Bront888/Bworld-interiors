@@ -7,7 +7,7 @@ import { activeCountsByCategory, listProducts } from "@/lib/catalogue";
 
 export const metadata: Metadata = { title: "Shop" };
 
-// Products are managed from /admin, so this page must always show the live catalogue.
+// Products are managed from /b/admin, so this page must always show the live catalogue.
 export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<{ category?: string; q?: string }>;

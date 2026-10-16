@@ -16,7 +16,7 @@ export default function SiteChrome({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
+  const isAdmin = pathname === "/b/admin" || pathname.startsWith("/b/admin/");
 
   if (isAdmin) return <>{children}</>;
 

@@ -25,7 +25,7 @@ export default async function EditProductPage({ params, searchParams }: Props) {
   return (
     <>
       <nav className="crumbs" aria-label="Breadcrumb">
-        <Link href="/admin/products">Products</Link>
+        <Link href="/b/admin/products">Products</Link>
         <span>/</span>
         <span aria-current="page">{product.name}</span>
       </nav>
@@ -37,7 +37,7 @@ export default async function EditProductPage({ params, searchParams }: Props) {
             {product.status === "ACTIVE" ? "Visible in the shop." : "Archived: hidden from the shop and can't be bought."}
           </p>
         </div>
-        <ProductRowActions id={product.id} name={product.name} status={product.status} redirectTo="/admin/products" />
+        <ProductRowActions id={product.id} name={product.name} status={product.status} redirectTo="/b/admin/products" />
       </div>
 
       {saved && (

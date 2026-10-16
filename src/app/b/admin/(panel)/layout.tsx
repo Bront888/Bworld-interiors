@@ -14,13 +14,13 @@ export default async function AdminPanelLayout({ children }: { children: React.R
   return (
     <div className="admin-shell">
       <header className="glass admin-bar">
-        <Link href="/admin" className="admin-brand" aria-label="Admin home">
+        <Link href="/b/admin" className="admin-brand" aria-label="Admin home">
           <Image src="/brand/Text-Logo-WhiteBG.svg" alt="Bworld Interiors" width={300} height={29} className="admin-logo" />
           <span className="pill">Admin</span>
         </Link>
         <nav className="admin-nav" aria-label="Admin">
-          <Link href="/admin/products">Products</Link>
-          <Link href="/admin/account">Account</Link>
+          <Link href="/b/admin/products">Products</Link>
+          <Link href="/b/admin/account">Account</Link>
           <Link href="/" target="_blank">
             View shop ↗
           </Link>

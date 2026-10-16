@@ -6,7 +6,7 @@ import ProductCard from "@/components/ProductCard";
 import { getCategory } from "@/lib/products";
 import { getActiveProduct, relatedProducts } from "@/lib/catalogue";
 
-// Products are managed from /admin: always render from the live catalogue.
+// Products are managed from /b/admin: always render from the live catalogue.
 export const dynamic = "force-dynamic";
 
 type Params = Promise<{ slug: string }>;

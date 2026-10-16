@@ -208,7 +208,7 @@ export default function ProductForm({ initial }: { initial: ProductFormInitial }
 
       if (!editing) {
         // The product now exists: continue on its edit page so nothing is created twice.
-        router.push(`/admin/products/${productId}${failed ? "?photos=failed" : "?saved=1"}`);
+        router.push(`/b/admin/products/${productId}${failed ? "?photos=failed" : "?saved=1"}`);
         router.refresh();
         return;
       }
@@ -450,7 +450,7 @@ export default function ProductForm({ initial }: { initial: ProductFormInitial }
         <button type="submit" className="btn btn-primary" disabled={saving}>
           {saving ? (queued.length > 0 ? "Saving and uploading photos…" : "Saving…") : editing ? "Save changes" : "Create product"}
         </button>
-        <button type="button" className="btn btn-ghost" onClick={() => router.push("/admin/products")} disabled={saving}>
+        <button type="button" className="btn btn-ghost" onClick={() => router.push("/b/admin/products")} disabled={saving}>
           Back to products
         </button>
       </div>

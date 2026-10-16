@@ -8,7 +8,7 @@ import { ADMIN_COOKIE } from "@/lib/admin-cookie";
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  if (pathname === "/admin/login") return NextResponse.next();
+  if (pathname === "/b/admin/login") return NextResponse.next();
   if (req.cookies.has(ADMIN_COOKIE)) return NextResponse.next();
 
   if (pathname.startsWith("/api/")) {
@@ -16,9 +16,9 @@ export function middleware(req: NextRequest) {
   }
 
   const url = req.nextUrl.clone();
-  url.pathname = "/admin/login";
+  url.pathname = "/b/admin/login";
   url.search = "";
   return NextResponse.redirect(url);
 }
 
-export const config = { matcher: ["/admin/:path*", "/api/admin/:path*"] };
+export const config = { matcher: ["/b/admin/:path*", "/api/admin/:path*"] };

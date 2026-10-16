@@ -5,7 +5,7 @@ import { categories } from "@/lib/products";
 import { activeCountsByCategory, listFeatured } from "@/lib/catalogue";
 import { FREE_DELIVERY_OVER, naira } from "@/lib/config";
 
-// Products are managed from /admin, so this page must always show the live catalogue.
+// Products are managed from /b/admin, so this page must always show the live catalogue.
 export const dynamic = "force-dynamic";
 
 export default async function Home() {

@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Admin sign in", robots: { index: fal
 export const dynamic = "force-dynamic";
 
 export default async function AdminLoginPage() {
-  if (await getAdmin()) redirect("/admin");
+  if (await getAdmin()) redirect("/b/admin");
 
   return (
     <div className="admin-shell admin-login">

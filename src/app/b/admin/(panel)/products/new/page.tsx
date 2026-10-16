@@ -8,7 +8,7 @@ export default function NewProductPage() {
   return (
     <>
       <nav className="crumbs" aria-label="Breadcrumb">
-        <Link href="/admin/products">Products</Link>
+        <Link href="/b/admin/products">Products</Link>
         <span>/</span>
         <span aria-current="page">New</span>
       </nav>

@@ -19,19 +19,19 @@ export default async function AdminProducts({ searchParams }: { searchParams: Se
     <>
       <div className="section-head">
         <h1 className="display">Products</h1>
-        <Link href="/admin/products/new" className="btn btn-primary">
+        <Link href="/b/admin/products/new" className="btn btn-primary">
           + Add a product
         </Link>
       </div>
 
       <div className="chips filter-row" role="navigation" aria-label="Filter by status">
-        <Link href="/admin/products" className={`chip ${!filter ? "is-active" : ""}`}>
+        <Link href="/b/admin/products" className={`chip ${!filter ? "is-active" : ""}`}>
           All
         </Link>
-        <Link href="/admin/products?status=ACTIVE" className={`chip ${filter === "ACTIVE" ? "is-active" : ""}`}>
+        <Link href="/b/admin/products?status=ACTIVE" className={`chip ${filter === "ACTIVE" ? "is-active" : ""}`}>
           For sale
         </Link>
-        <Link href="/admin/products?status=ARCHIVED" className={`chip ${filter === "ARCHIVED" ? "is-active" : ""}`}>
+        <Link href="/b/admin/products?status=ARCHIVED" className={`chip ${filter === "ARCHIVED" ? "is-active" : ""}`}>
           Archived
         </Link>
       </div>
@@ -45,7 +45,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Se
               : "Add your first product to start selling."}
           </p>
           {!filter && (
-            <Link href="/admin/products/new" className="btn btn-primary">
+            <Link href="/b/admin/products/new" className="btn btn-primary">
               Add a product
             </Link>
           )}
@@ -63,7 +63,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Se
                 )}
               </div>
               <div className="admin-row-main">
-                <Link href={`/admin/products/${p.id}`} className="admin-row-title">
+                <Link href={`/b/admin/products/${p.id}`} className="admin-row-title">
                   {p.name}
                 </Link>
                 <p className="muted small">

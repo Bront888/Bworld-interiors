@@ -59,7 +59,7 @@ export default function ProductRowActions({ id, name, status, redirectTo }: Prop
 
   return (
     <div className="admin-actions">
-      <Link href={`/admin/products/${id}`} className="btn btn-ghost">
+      <Link href={`/b/admin/products/${id}`} className="btn btn-ghost">
         Edit
       </Link>
       {status === "ACTIVE" ? (

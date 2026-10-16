@@ -12,9 +12,10 @@ Bathing Robes · Decoration Flowers · Decoration Novels.
 cp .env.example .env        # then fill in the values (see below)
 npm install
 npx prisma db push          # development database only; creates the current schema
+npm run db:harden           # enable RLS and deny direct Supabase API access to app tables
 npm run db:seed             # one-time import of the existing placeholder catalogue
 npm run admin:create        # create the first admin login (password is entered privately)
-npm run dev                 # http://localhost:3000 (admin: /admin)
+npm run dev                 # http://localhost:3000 (admin: /b/admin)
 ~~~
 
 ### Environment variables (.env)
@@ -43,7 +44,7 @@ Orders live in the Order table. View them with npx prisma studio.
 
 ## Manage products
 
-Product groups stay in src/lib/products.ts; products, variants, prices, descriptions and photos are managed in the private /admin dashboard. The one-time db:seed command imports the current catalogue so the shop does not start empty. It does not overwrite products after the first seed.
+Product groups stay in src/lib/products.ts; products, variants, prices, descriptions and photos are managed in the private /b/admin dashboard. The one-time db:seed command imports the current catalogue so the shop does not start empty. It does not overwrite products after the first seed.
 
 > **Existing prices, sizes, colours and descriptions are placeholders. Confirm them before launch.**
 

@@ -13,7 +13,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   async headers() {
     return [
-      { source: "/admin/:path*", headers: adminHeaders },
+      { source: "/b/admin/:path*", headers: adminHeaders },
       { source: "/api/admin/:path*", headers: adminHeaders },
     ];
   },

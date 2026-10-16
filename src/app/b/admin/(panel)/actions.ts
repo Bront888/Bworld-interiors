@@ -10,7 +10,7 @@ export type FormState = { error?: string; ok?: string };
 
 export async function logoutAction() {
   await destroySession();
-  redirect("/admin/login");
+  redirect("/b/admin/login");
 }
 
 // Server actions are public endpoints: each one checks the session itself.

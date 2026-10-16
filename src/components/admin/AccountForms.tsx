@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { changePasswordAction, createAdminAction, type FormState } from "@/app/admin/(panel)/actions";
+import { changePasswordAction, createAdminAction, type FormState } from "@/app/b/admin/(panel)/actions";
 
 function Result({ state }: { state: FormState }) {
   if (state.error)

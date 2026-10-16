@@ -50,5 +50,5 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
     data: { failedAttempts: 0, lockedUntil: null, lastLoginAt: new Date() },
   });
   await createSession(user.id);
-  redirect("/admin");
+  redirect("/b/admin");
 }

@@ -1,5 +1,5 @@
 // Creates (or resets) an admin account from the command line. This is how the
-// FIRST admin is made; after that, admins can add each other from /admin/account.
+// FIRST admin is made; after that, admins can add each other from /b/admin/account.
 //
 //   npm run admin:create
 //   (or set ADMIN_EMAIL and ADMIN_PASSWORD in the environment to skip the prompts)
@@ -69,7 +69,7 @@ try {
     console.log(`Updated the password for ${email} (all existing sessions were signed out).`);
   } else {
     await prisma.adminUser.create({ data: { email, passwordHash } });
-    console.log(`Created admin account for ${email}. Sign in at /admin/login.`);
+    console.log(`Created admin account for ${email}. Sign in at /b/admin/login.`);
   }
 } finally {
   await prisma.$disconnect();
