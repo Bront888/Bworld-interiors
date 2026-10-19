@@ -291,13 +291,22 @@ h1.display { font-size: clamp(2rem, 4.5vw, 3rem); }
 
 .form { display: grid; gap: 16px; }
 .field { display: grid; gap: 6px; }
-.field > span { font-size: 0.82rem; font-weight: 700; color: var(--ink-soft); }
+.field > span, .field > label { font-size: 0.82rem; font-weight: 700; color: var(--ink-soft); }
 .field input, .field select, .field textarea {
   width: 100%; padding: 12px 14px; border-radius: var(--radius-sm); outline: none;
   background: rgba(255, 255, 255, 0.6); border: 1px solid rgba(255, 255, 255, 0.9);
   box-shadow: inset 0 1px 3px rgba(60, 40, 30, 0.08); transition: box-shadow 0.2s, background 0.2s;
 }
 .field input:focus, .field select:focus, .field textarea:focus { background: #fff; box-shadow: 0 0 0 2px var(--accent); }
+.password-input-wrap { position: relative; display: flex; align-items: center; }
+.password-input-wrap input { padding-right: 68px; }
+.password-visibility {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%); padding: 6px 8px;
+  border: 0; border-radius: 8px; background: transparent; color: var(--ink-soft); font-size: 0.82rem;
+  font-weight: 700; cursor: pointer;
+}
+.password-visibility:hover { background: rgba(25, 38, 66, 0.07); color: var(--ink); }
+.password-visibility:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 
 .order-card { display: grid; gap: 16px; max-width: 680px; margin-inline: auto; }
