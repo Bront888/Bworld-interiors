@@ -19,6 +19,7 @@ model Order {
   checkoutIdempotencyKey String?     @unique
   authorizationUrl       String?
   status                 OrderStatus @default(PENDING)
+  customerId             String?
   customerName           String
   email                  String
   phone                  String
@@ -34,6 +35,7 @@ model Order {
   createdAt              DateTime    @default(now())
 
   @@index([status, createdAt])
+  @@index([customerId, createdAt])
 }
 
 enum ProductStatus {
@@ -113,4 +115,11 @@ model AdminLoginRateLimit {
   attempts       Int      @default(0)
   windowStartedAt DateTime @default(now())
   updatedAt      DateTime @updatedAt
+}
+
+model CustomerAuthRateLimit {
+  keyHash         String   @id
+  attempts        Int      @default(0)
+  windowStartedAt DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 }

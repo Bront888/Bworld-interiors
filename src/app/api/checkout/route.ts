@@ -7,6 +7,7 @@ import { markOrderFailed, type OrderItem } from "@/lib/orders";
 import { getActiveProductsBySlug } from "@/lib/catalogue";
 import { isValidColor, unitPriceFor } from "@/lib/products";
 import { deliveryFor, NIGERIAN_STATES } from "@/lib/config";
+import { getCustomer } from "@/lib/customer-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -168,6 +169,7 @@ export async function POST(req: Request) {
   const deliveryFee = deliveryFor(subtotal);
   const total = subtotal + deliveryFee;
 
+  const customerAccount = await getCustomer();
   const reference = "BW-" + Date.now().toString(36).toUpperCase() + "-" +
     randomBytes(16).toString("hex").toUpperCase();
   let order;
@@ -190,6 +192,30 @@ export async function POST(req: Request) {
     return bad("We couldn't save your order. Please try again shortly.", 500);
   }
 
+  if (customerAccount) {
+    try {
+      const linked = await prisma.$executeRawUnsafe(
+        'UPDATE "Order" SET "customerId" = $1 WHERE "reference" = $2',
+        customerAccount.id,
+        reference,
+      );
+      if (linked !== 1) throw new Error("Order ownership could not be linked.");
+    } catch {
+      console.error("[checkout] could not associate authenticated order");
+      let markedFailed = false;
+      try {
+        await markOrderFailed(reference);
+        markedFailed = true;
+      } catch {
+        console.error("[checkout] could not mark unlinked order failed");
+      }
+      return bad(
+        "We couldn't securely link your order to your account. Please try again.",
+        500,
+        markedFailed ? "attempt_failed" : "processing",
+      );
+    }
+  }
   try {
     const origin = process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin;
     try {
