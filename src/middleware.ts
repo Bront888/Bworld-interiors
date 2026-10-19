@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { ADMIN_COOKIE } from "@/lib/admin-cookie";
+import { CUSTOMER_AUTH_COOKIE, hasAdminCookie } from "@/lib/auth-cookie-names";
 import { supabaseAuthConfig } from "@/lib/supabase/env";
 
 export async function middleware(req: NextRequest) {
@@ -14,7 +14,7 @@ export async function middleware(req: NextRequest) {
   if (authConfig) {
     const supabase = createServerClient(authConfig.url, authConfig.key, {
       cookieOptions: {
-        name: "bworld-customer-auth",
+        name: CUSTOMER_AUTH_COOKIE,
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
@@ -39,7 +39,7 @@ export async function middleware(req: NextRequest) {
   }
 
   if (!adminRoute) return response;
-  if (pathname === "/b/admin/login" || req.cookies.has(ADMIN_COOKIE)) return response;
+  if (pathname === "/b/admin/login" || hasAdminCookie(req.cookies)) return response;
 
   if (pathname.startsWith("/api/")) {
     const denied = NextResponse.json({ error: "Not signed in." }, { status: 401 });

@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { CUSTOMER_AUTH_COOKIE } from "../auth-cookie-names";
 import { supabaseAuthConfig } from "./env";
 
 export async function createClient() {
@@ -10,7 +11,7 @@ export async function createClient() {
   const cookieStore = await cookies();
   return createServerClient(config.url, config.key, {
     cookieOptions: {
-      name: "bworld-customer-auth",
+      name: CUSTOMER_AUTH_COOKIE,
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
