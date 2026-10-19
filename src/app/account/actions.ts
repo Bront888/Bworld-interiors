@@ -56,8 +56,7 @@ export async function customerRegisterAction(_previous: CustomerAuthState, formD
     const email = String(formData.get("email") ?? "").trim().toLowerCase();
     const phone = String(formData.get("phone") ?? "").trim();
     const password = String(formData.get("password") ?? "");
-    const phoneDigits = phone.replace(/\D/g, "").length;
-    if (name.length < 2 || name.length > 100 || !validEmail(email) || phone.length > 20 || phoneDigits < 7 || phoneDigits > 15 || password.length > PASSWORD_MAX || passwordProblem(password, email)) {
+    if (name.length < 2 || name.length > 100 || !validEmail(email) || !/^\d{11}$/.test(phone) || password.length > PASSWORD_MAX || passwordProblem(password, email)) {
       return { error: "Check your name, email, phone number, and password requirements, then try again." };
     }
 

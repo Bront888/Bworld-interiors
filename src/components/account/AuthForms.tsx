@@ -60,6 +60,7 @@ export function CustomerSignInForm() {
 
 export function CustomerRegisterForm({ configured }: { configured: boolean }) {
   const [state, action, pending] = useActionState<CustomerAuthState, FormData>(customerRegisterAction, {});
+  const [phone, setPhone] = useState("");
   if (state.message) {
     return <div className="account-register-confirmation" role="status" aria-live="polite">
       <p className="eyebrow">One more step</p>
@@ -77,11 +78,11 @@ export function CustomerRegisterForm({ configured }: { configured: boolean }) {
     {!configured && <p className="error" role="status">Customer accounts are not configured yet. Guest checkout is still available.</p>}
     <label className="field"><span>Full name</span><input name="name" autoComplete="name" required minLength={2} maxLength={100} /></label>
     <label className="field"><span>Email</span><input name="email" type="email" autoComplete="email" required maxLength={200} /></label>
-    <label className="field"><span>Phone number</span><input name="phone" type="tel" autoComplete="tel" required minLength={7} maxLength={20} placeholder="0801 234 5678" /></label>
+    <label className="field"><span>Phone number</span><input name="phone" type="tel" inputMode="numeric" autoComplete="tel" required minLength={11} maxLength={11} pattern="[0-9]{11}" placeholder="08012345678" value={phone} onChange={(event) => setPhone(event.currentTarget.value.replace(/\D/g, "").slice(0, 11))} /></label>
     <PasswordField id="customer-register-password" label="Password" name="password" autoComplete="new-password" minLength={10} maxLength={128} />
     <small className="muted">Use at least 10 characters.</small>
     <Feedback state={state} />
-    <button className="btn btn-primary btn-block" disabled={pending}>{pending ? "Creating account…" : "Create account"}</button>
+    <button className="btn btn-primary btn-block" disabled={pending || phone.length !== 11}>{pending ? "Creating account…" : "Create account"}</button>
     <p className="small muted">Already have an account? <Link href="/account/login">Sign in</Link></p>
   </form>;
 }
