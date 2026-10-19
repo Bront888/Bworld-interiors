@@ -17,6 +17,7 @@ export default async function AccountRegisterPage() {
       <p className="muted">Verify your email to sign in and see future orders placed while signed in. Guest checkout remains available.</p>
       {!isSupabaseAuthConfigured() && <p className="error" role="status">Customer accounts are not configured yet. Guest checkout is still available.</p>}
       <CustomerRegisterForm />
+      <Link href="/shop" className="btn btn-ghost btn-block">Continue shopping as a guest</Link>
       <p className="small muted">Already have an account? <Link href="/account/login">Sign in</Link></p>
     </section>
   </main>;
