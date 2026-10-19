@@ -19,6 +19,7 @@ export default async function AdminPanelLayout({ children }: { children: React.R
         </Link>
         <nav className="admin-nav" aria-label="Admin">
           <Link href="/b/admin/products">Products</Link>
+          <Link href="/b/admin/orders">Orders</Link>
           <Link href="/b/admin/account">Account</Link>
           <Link href="/" target="_blank">
             View shop ↗

@@ -29,14 +29,14 @@ export default async function AdminHome() {
           <b>{stats.archived}</b>
           <span>Archived</span>
         </Link>
-        <div className="glass panel stat">
+        <Link href="/b/admin/orders?payment=PAID" className="glass panel stat">
           <b>{stats.paid}</b>
           <span>Paid orders</span>
-        </div>
-        <div className="glass panel stat">
+        </Link>
+        <Link href="/b/admin/orders?payment=PENDING" className="glass panel stat">
           <b>{stats.pending}</b>
           <span>Awaiting payment</span>
-        </div>
+        </Link>
       </div>
 
       {stats.active === 0 && (

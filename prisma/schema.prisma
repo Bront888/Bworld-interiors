@@ -13,12 +13,20 @@ enum OrderStatus {
   FAILED
 }
 
+enum FulfillmentStatus {
+  UNFULFILLED
+  PROCESSING
+  FULFILLED
+  CANCELLED
+}
+
 model Order {
-  id                     String      @id @default(cuid())
-  reference              String      @unique
-  checkoutIdempotencyKey String?     @unique
+  id                     String                  @id @default(cuid())
+  reference              String                  @unique
+  checkoutIdempotencyKey String?                 @unique
   authorizationUrl       String?
-  status                 OrderStatus @default(PENDING)
+  status                 OrderStatus             @default(PENDING)
+  fulfillmentStatus      FulfillmentStatus       @default(UNFULFILLED)
   customerId             String?
   customerName           String
   email                  String
@@ -32,10 +40,24 @@ model Order {
   deliveryFee            Int
   total                  Int
   paidAt                 DateTime?
-  createdAt              DateTime    @default(now())
+  createdAt              DateTime                @default(now())
+  fulfillmentEvents      OrderFulfillmentEvent[]
 
   @@index([status, createdAt])
   @@index([customerId, createdAt])
+}
+
+model OrderFulfillmentEvent {
+  id          String            @id @default(cuid())
+  orderId     String
+  order       Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  adminUserId String
+  adminUser   AdminUser         @relation(fields: [adminUserId], references: [id], onDelete: Restrict)
+  fromStatus  FulfillmentStatus
+  toStatus    FulfillmentStatus
+  createdAt   DateTime          @default(now())
+
+  @@index([orderId, createdAt])
 }
 
 enum ProductStatus {
@@ -47,8 +69,8 @@ enum ProductStatus {
 // reference them by slug. Archived products are hidden from the storefront and
 // rejected at checkout, but stay in the database so past orders remain meaningful.
 model Product {
-  id           String        @id @default(cuid())
-  slug         String        @unique
+  id           String         @id @default(cuid())
+  slug         String         @unique
   name         String
   categorySlug String
   /// Base price in Naira. When `sizes` is set this equals the cheapest size price.
@@ -60,11 +82,11 @@ model Product {
   blurb        String
   /// string[]
   details      Json
-  featured     Boolean       @default(false)
-  status       ProductStatus @default(ACTIVE)
+  featured     Boolean        @default(false)
+  status       ProductStatus  @default(ACTIVE)
   archivedAt   DateTime?
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
   images       ProductImage[]
 
   @@index([status, categorySlug])
@@ -86,15 +108,16 @@ model ProductImage {
 }
 
 model AdminUser {
-  id             String         @id @default(cuid())
-  email          String         @unique
-  name           String?
-  passwordHash   String
-  failedAttempts Int            @default(0)
-  lockedUntil    DateTime?
-  lastLoginAt    DateTime?
-  createdAt      DateTime       @default(now())
-  sessions       AdminSession[]
+  id                String                  @id @default(cuid())
+  email             String                  @unique
+  name              String?
+  passwordHash      String
+  failedAttempts    Int                     @default(0)
+  lockedUntil       DateTime?
+  lastLoginAt       DateTime?
+  createdAt         DateTime                @default(now())
+  sessions          AdminSession[]
+  fulfillmentEvents OrderFulfillmentEvent[]
 }
 
 model AdminSession {
@@ -111,10 +134,10 @@ model AdminSession {
 }
 
 model AdminLoginRateLimit {
-  keyHash        String   @id
-  attempts       Int      @default(0)
+  keyHash         String   @id
+  attempts        Int      @default(0)
   windowStartedAt DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  updatedAt       DateTime @updatedAt
 }
 
 model CustomerAuthRateLimit {
