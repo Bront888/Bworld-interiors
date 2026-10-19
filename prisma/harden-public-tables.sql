@@ -11,3 +11,5 @@ REVOKE ALL PRIVILEGES ON TABLE public."Product" FROM anon, authenticated, servic
 REVOKE ALL PRIVILEGES ON TABLE public."ProductImage" FROM anon, authenticated, service_role;
 REVOKE ALL PRIVILEGES ON TABLE public."AdminUser" FROM anon, authenticated, service_role;
 REVOKE ALL PRIVILEGES ON TABLE public."AdminSession" FROM anon, authenticated, service_role;
+ALTER TABLE public."AdminLoginRateLimit" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL PRIVILEGES ON TABLE public."AdminLoginRateLimit" FROM anon, authenticated, service_role;

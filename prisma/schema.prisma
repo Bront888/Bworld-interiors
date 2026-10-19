@@ -107,3 +107,10 @@ model AdminSession {
   @@index([userId])
   @@index([expiresAt])
 }
+
+model AdminLoginRateLimit {
+  keyHash        String   @id
+  attempts       Int      @default(0)
+  windowStartedAt DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}

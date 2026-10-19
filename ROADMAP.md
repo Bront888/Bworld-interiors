@@ -212,15 +212,14 @@ Tasks:
 
 **Exit gate:** Evidence-backed tests show email verification and secure recovery/session behaviour; customers can read only their own orders; guest checkout remains usable; enumeration, brute-force, and credential-stuffing protections behave as designed; and customer accounts cannot access admin routes, data, or actions. Unauthenticated and non-admin access is denied server-side. Record actual test evidence and limitations; no control is complete by assertion alone.
 
-### Phase 6 integration notes — 2026-10-15
+### Phase 6 integration notes — 2026-10-19
 
-- Integrated the admin-dashboard foundation into the current working branch while preserving later checkout/payment work and the requested two-button product selection flow.
-- The foundation uses a random httpOnly session token, stores only its hash, checks sessions server-side for protected pages/actions/APIs, and validates same-origin mutations. These code paths still need live denial and session tests.
-- Login currently locks an account after repeated failures but has no shared per-IP rate limit. This can both leave password spraying less constrained and let repeated attempts temporarily lock a known admin account.
-- The Prisma models are in Supabase public schema. Before using the Data API or production, verify grants/RLS and ensure anonymous/authenticated roles cannot read or mutate admin sessions, admin users, customer orders, or private product records. No live Supabase schema changes were made.
-- Checkout now resolves current ACTIVE products from the database and retains UUID idempotency. The existing catalogue needs a one-time seed in development; the new seed skips any non-empty product table and creates no image assets.
-- No admin login/API denial test, database migration, live catalogue CRUD, image upload, or production build has been verified yet. Phase 6 remains open.
-
+- Admin sign-in now has an atomic PostgreSQL-backed per-IP attempt budget (10 attempts per 15-minute window), uses keyed hashes rather than storing raw IP addresses, returns generic credential failures, rejects oversized inputs, and handles database failures without exposing error details to the user.
+- Added the `AdminLoginRateLimit` Prisma table and applied the additive schema change to the configured Bworld Supabase test database. RLS is enabled and anon/authenticated/service_role CRUD grants are revoked for this table and the existing `AdminUser`, `AdminSession`, `Order`, `Product`, and `ProductImage` tables.
+- Verified on 2026-10-19: Prisma schema validation and TypeScript type-check passed; the focused admin rate-limit tests passed (4/4); a database-backed throttle check allowed attempts 1–10 and denied attempt 11, then deleted its temporary test row; unauthenticated and forged-cookie admin product API requests returned 401; unauthenticated `/b/admin` redirected to `/b/admin/login`; the live database privilege queries confirmed RLS enabled and no anon/authenticated/service_role CRUD privileges on all six tables.
+- The complete existing test suite has 17 passing tests and one unrelated failure: `tests/cart.test.ts` expects the former `duvet|Queen|Ivory` line key while the implementation returns the current JSON tuple `["duvet","Queen","Ivory"]`. No build was run. Prisma client regeneration could not replace its Windows engine file while the active development server held it open; the new throttle uses raw Prisma queries, and schema push intentionally used `--skip-generate`.
+- Admin foundation verification is partial: live denial and the shared throttle are verified, but admin session rotation/invalidation and production proxy IP-header trust still need evidence. The configured network proxy must overwrite the client-IP header before the throttle is suitable for production.
+- Customer registration, verified email, password recovery, customer sessions, and server-verified private order history are not implemented. Guest checkout remains in place. The Phase 6 exit gate is therefore not met and Phase 6 remains IN PROGRESS.
 ## Phase 7 — Admin catalogue and inventory management
 
 **Purpose:** Let authorized staff maintain what the storefront sells.
@@ -364,4 +363,4 @@ Update this section as work proceeds. Do not silently skip a phase.
 8. Ask for or record approval at the gate before proceeding to the next phase.
 9. Do not merge into `main`, change branches, or skip phases without explicit user approval.
 
-**Current state:** Phases 0–5 — including payment and order lifecycle integrity — are recorded complete. Phase 5A remains required: perform the evidence-based, read-only review prompted by the two warning videos; review and triage findings; and obtain explicit remediation approval before any code/configuration changes or production approval. Phase 6 — customer authentication and admin security — remains in progress; customer authentication is not implemented. Keep guest checkout available, keep admin access separate, and do not begin Phase 7 until Phase 6 denial, order-ownership, abuse-control, session, and Supabase access-control exit criteria are verified.
+**Current state:** Phases 0–5 — including payment and order lifecycle integrity — are recorded complete. Phase 5A remains required: perform its read-only security audit, review and triage the findings, and obtain explicit remediation approval before any changes under that gate or production approval. Phase 6 remains in progress: admin security controls have partial verification evidence, while customer authentication and ownership-protected order history are not implemented. Do not begin Phase 7 until Phase 6 exit criteria are verified.
