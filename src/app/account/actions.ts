@@ -54,9 +54,11 @@ export async function customerRegisterAction(_previous: CustomerAuthState, formD
 
     const name = String(formData.get("name") ?? "").trim();
     const email = String(formData.get("email") ?? "").trim().toLowerCase();
+    const phone = String(formData.get("phone") ?? "").trim();
     const password = String(formData.get("password") ?? "");
-    if (name.length < 2 || name.length > 100 || !validEmail(email) || password.length > PASSWORD_MAX || passwordProblem(password, email)) {
-      return { error: "Check your name, email, and password requirements, then try again." };
+    const phoneDigits = phone.replace(/\D/g, "").length;
+    if (name.length < 2 || name.length > 100 || !validEmail(email) || phone.length > 20 || phoneDigits < 7 || phoneDigits > 15 || password.length > PASSWORD_MAX || passwordProblem(password, email)) {
+      return { error: "Check your name, email, phone number, and password requirements, then try again." };
     }
 
     const supabase = await createClient();
@@ -64,7 +66,7 @@ export async function customerRegisterAction(_previous: CustomerAuthState, formD
       email,
       password,
       options: {
-        data: { full_name: name },
+        data: { full_name: name, phone },
         emailRedirectTo: `${siteOrigin()}/auth/callback?next=/account`,
       },
     });

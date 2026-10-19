@@ -58,15 +58,31 @@ export function CustomerSignInForm() {
   </form>;
 }
 
-export function CustomerRegisterForm() {
+export function CustomerRegisterForm({ configured }: { configured: boolean }) {
   const [state, action, pending] = useActionState<CustomerAuthState, FormData>(customerRegisterAction, {});
+  if (state.message) {
+    return <div className="account-register-confirmation" role="status" aria-live="polite">
+      <p className="eyebrow">One more step</p>
+      <h1 className="display">Check your email</h1>
+      <p className="muted">If registration succeeds, we’ve sent a confirmation link. Check your Gmail or email inbox, including the spam folder, and follow the link to confirm your account.</p>
+      <Link href="/account/login" className="btn btn-primary btn-block">Go to sign in</Link>
+      <Link href="/shop" className="btn btn-ghost btn-block">Continue shopping as a guest</Link>
+    </div>;
+  }
+
   return <form action={action} className="form">
+    <p className="eyebrow">A more personal shopping experience</p>
+    <h1 className="display">Create your account</h1>
+    <p className="muted">Verify your email to sign in and see future orders placed while signed in. Guest checkout remains available.</p>
+    {!configured && <p className="error" role="status">Customer accounts are not configured yet. Guest checkout is still available.</p>}
     <label className="field"><span>Full name</span><input name="name" autoComplete="name" required minLength={2} maxLength={100} /></label>
     <label className="field"><span>Email</span><input name="email" type="email" autoComplete="email" required maxLength={200} /></label>
+    <label className="field"><span>Phone number</span><input name="phone" type="tel" autoComplete="tel" required minLength={7} maxLength={20} placeholder="0801 234 5678" /></label>
     <PasswordField id="customer-register-password" label="Password" name="password" autoComplete="new-password" minLength={10} maxLength={128} />
     <small className="muted">Use at least 10 characters.</small>
     <Feedback state={state} />
     <button className="btn btn-primary btn-block" disabled={pending}>{pending ? "Creating account…" : "Create account"}</button>
+    <p className="small muted">Already have an account? <Link href="/account/login">Sign in</Link></p>
   </form>;
 }
 
