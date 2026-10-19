@@ -10,7 +10,7 @@ import { isSupabaseAuthConfigured, siteOrigin } from "@/lib/supabase/env";
 export type CustomerAuthState = { error?: string; message?: string };
 const SIGN_IN_FAILED: CustomerAuthState = { error: "We couldn't sign you in. Check your details and verify your email." };
 const TEMPORARY: CustomerAuthState = { error: "Customer accounts are temporarily unavailable. Please try again shortly." };
-const RECOVERY_MESSAGE: CustomerAuthState = { message: "If an account can be recovered, we'll send instructions to that email address." };
+const RECOVERY_MESSAGE: CustomerAuthState = { message: "Dear customer, Kindly check your email for recovery instructions." };
 
 function diagnostic(error: unknown) {
   if (error && typeof error === "object" && "code" in error && typeof error.code === "string") return error.code;
