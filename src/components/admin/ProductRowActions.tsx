@@ -10,6 +10,7 @@ export default function ProductRowActions({ id, name, status, redirectTo }: Prop
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [confirmArchive, setConfirmArchive] = useState(false);
 
   async function call(url: string, init: RequestInit): Promise<boolean> {
     setBusy(true);
@@ -31,9 +32,6 @@ export default function ProductRowActions({ id, name, status, redirectTo }: Prop
   }
 
   async function setStatus(next: "ACTIVE" | "ARCHIVED") {
-    if (next === "ARCHIVED" && !window.confirm(`Archive “${name}”? It will be hidden from the shop but kept for your records.`)) {
-      return;
-    }
     const ok = await call(`/api/admin/products/${id}/status`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -63,7 +61,7 @@ export default function ProductRowActions({ id, name, status, redirectTo }: Prop
         Edit
       </Link>
       {status === "ACTIVE" ? (
-        <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => setStatus("ARCHIVED")}>
+        <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => setConfirmArchive(true)}>
           Archive
         </button>
       ) : (
@@ -78,6 +76,41 @@ export default function ProductRowActions({ id, name, status, redirectTo }: Prop
         <p className="error admin-actions-msg" role="alert">
           {message}
         </p>
+      )}
+      {confirmArchive && (
+        <div className="admin-confirm-backdrop">
+          <section
+            className="glass panel admin-confirm"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="archive-confirm-title"
+            aria-describedby="archive-confirm-description"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setConfirmArchive(false);
+            }}
+          >
+            <h2 id="archive-confirm-title" className="summary-title">Archive this product?</h2>
+            <p id="archive-confirm-description" className="muted">
+              Archive “{name}”? It will be hidden from the shop, but kept for your records.
+            </p>
+            <div className="admin-inline admin-confirm-actions">
+              <button type="button" className="btn btn-ghost" autoFocus onClick={() => setConfirmArchive(false)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger"
+                disabled={busy}
+                onClick={() => {
+                  setConfirmArchive(false);
+                  void setStatus("ARCHIVED");
+                }}
+              >
+                Archive product
+              </button>
+            </div>
+          </section>
+        </div>
       )}
     </div>
   );
