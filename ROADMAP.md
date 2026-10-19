@@ -159,7 +159,7 @@ Tasks:
 **Execution policy:** The first audit is read-only. Report evidence and severity first; do not edit application code or configuration until findings are reviewed and remediation is explicitly authorized.
 
 **Audit scope:**
-- Secrets: environment handling, ignored files, repository history, client bundles, API responses and logs. Treat the previously exposed Paystack test key as compromised; rotate it before any further Paystack requests. Never use live credentials during development.
+- Secrets: environment handling, ignored files, repository history, client bundles, API responses and logs. Treat the previously exposed Paystack test key as compromised. The user confirmed the key was rotated on 2026-10-16; do not record or print the key value. Verify that the rotated key is installed in the local and deployment environments before payment testing. Never use live credentials during development.
 - Checkout and Paystack: server-side price/variant/quantity validation, idempotency and concurrency, transaction reference/amount/currency verification, webhook signature validation, duplicate/replayed/out-of-order events, failure recovery, and separation of payment status from browser redirects.
 - Prisma/PostgreSQL/Supabase: database privileges, connection configuration, schema/migration safety, exposed APIs and Row Level Security where applicable, access to customer/order data, backups and restore procedures.
 - Customer privacy: guest-order retrieval, customer-order ownership, data minimization, retention/deletion, safe logging, and privacy-request handling.
@@ -353,4 +353,4 @@ Update this section as work proceeds. Do not silently skip a phase.
 8. Ask for or record approval at the gate before proceeding to the next phase.
 9. Do not merge into `main`, change branches, or skip phases without explicit user approval.
 
-**Current state:** Phases 0, 1, 2, 3, and 4 are recorded complete. Phase 5 — Payment and order lifecycle integrity is next; do not proceed until the user authorizes it.
+**Current state:** Phases 0–5 — including payment and order lifecycle integrity — are recorded complete. Phase 5A remains required: complete the read-only security audit and review/triage its findings before remediation or production approval. Phase 6 — Admin access and security foundation is in progress; do not begin Phase 7 until its denial, rate-limit, session, and Supabase access-control exit criteria are verified.
