@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { guardAdminApi, isResponse, json } from "@/lib/admin-api";
+import { parseProductStatusBody } from "@/lib/catalogue-validate";
 
 export const dynamic = "force-dynamic";
 
@@ -12,20 +13,21 @@ export async function POST(req: Request, { params }: Ctx) {
   if (isResponse(admin)) return admin;
   const { id } = await params;
 
-  let body: { status?: unknown };
+  let body: unknown;
   try {
-    body = (await req.json()) as { status?: unknown };
+    body = await req.json();
   } catch {
     return json({ error: "Invalid request." }, 400);
   }
-  if (body.status !== "ACTIVE" && body.status !== "ARCHIVED") {
+  const status = parseProductStatusBody(body);
+  if (!status) {
     return json({ error: "Status must be ACTIVE or ARCHIVED." }, 422);
   }
 
   try {
     await prisma.product.update({
       where: { id },
-      data: { status: body.status, archivedAt: body.status === "ARCHIVED" ? new Date() : null },
+      data: { status, archivedAt: status === "ARCHIVED" ? new Date() : null },
     });
     revalidatePath("/", "layout");
     return json({ ok: true });

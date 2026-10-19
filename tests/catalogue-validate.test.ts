@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseNaira, slugify, validateProductInput } from "../src/lib/catalogue-validate";
+import { parseNaira, parseProductStatusBody, slugify, validateProductInput } from "../src/lib/catalogue-validate";
 import { fromPrice, isValidColor, unitPriceFor } from "../src/lib/products";
 
 const base = {
@@ -54,6 +54,16 @@ test("rejects bad prices, duplicate sizes/colours, bad hex and unknown categorie
 test("rejects an invalid slug", () => {
   const r = validateProductInput({ ...base, price: 100, slug: "Bad Slug!" });
   assert.ok(!r.ok);
+});
+
+test("status body parser rejects malformed JSON shapes and unknown values", () => {
+  assert.equal(parseProductStatusBody({ status: "ACTIVE" }), "ACTIVE");
+  assert.equal(parseProductStatusBody({ status: "ARCHIVED" }), "ARCHIVED");
+  assert.equal(parseProductStatusBody(null), null);
+  assert.equal(parseProductStatusBody([]), null);
+  assert.equal(parseProductStatusBody("ARCHIVED"), null);
+  assert.equal(parseProductStatusBody({ status: "DELETED" }), null);
+  assert.equal(parseProductStatusBody({}), null);
 });
 
 test("slugify and parseNaira", () => {

@@ -47,6 +47,15 @@ export type RawProductInput = {
 
 export type ValidationResult = { ok: true; value: ProductInput } | { ok: false; errors: string[] };
 
+export type ProductLifecycleStatus = "ACTIVE" | "ARCHIVED";
+
+/** Parse untrusted JSON for the archive/restore endpoint without assuming an object. */
+export function parseProductStatusBody(value: unknown): ProductLifecycleStatus | null {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  const status = (value as Record<string, unknown>).status;
+  return status === "ACTIVE" || status === "ARCHIVED" ? status : null;
+}
+
 export function slugify(text: string): string {
   return text
     .toLowerCase()
