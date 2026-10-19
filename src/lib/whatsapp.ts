@@ -1,11 +1,20 @@
-// WhatsApp ordering helpers. Set NEXT_PUBLIC_WHATSAPP_NUMBER in .env
-// (country code + number, digits only, e.g. 2348012345678).
+// WhatsApp ordering helpers. Set NEXT_PUBLIC_WHATSAPP_NUMBER in .env.
+// Accept Nigerian national format (08012345678), local format without the 0
+// (8012345678), or international format (+2348012345678).
 
-const raw = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "";
-export const WHATSAPP_NUMBER = raw.replace(/\D/g, "");
-export const whatsappEnabled = WHATSAPP_NUMBER.length >= 8;
+export function normalizeWhatsappNumber(value: string | undefined): string {
+  const digits = (value ?? "").replace(/\D/g, "");
+  if (digits.length === 13 && digits.startsWith("234")) return digits;
+  if (digits.length === 11 && digits.startsWith("0")) return `234${digits.slice(1)}`;
+  if (digits.length === 10) return `234${digits}`;
+  return "";
+}
+
+export const WHATSAPP_NUMBER = normalizeWhatsappNumber(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER);
+export const whatsappEnabled = WHATSAPP_NUMBER.length > 0;
 
 export function whatsappLink(message: string): string {
+  if (!whatsappEnabled) return "";
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 }
 

@@ -24,7 +24,7 @@ npm run dev                 # http://localhost:3000 (admin: /b/admin)
 | --- | --- |
 | DATABASE_URL | Postgres connection string (Neon, Supabase, Railway or local Postgres all work). |
 | PAYSTACK_SECRET_KEY | From the Paystack dashboard → Settings → API Keys. Use sk_test_… while testing. |
-| NEXT_PUBLIC_WHATSAPP_NUMBER | Your WhatsApp number, country code first, digits only (e.g. 2348012345678). Leave empty to hide WhatsApp buttons. |
+| NEXT_PUBLIC_WHATSAPP_NUMBER | Nigerian WhatsApp number. Accepts `+2348012345678`, `08012345678`, or `8012345678`; leave empty or invalid to hide WhatsApp buttons. |
 | NEXT_PUBLIC_SITE_URL | Public site URL (used for the Paystack return link). |
 | NEXT_PUBLIC_DELIVERY_FEE | Configurable flat delivery fee in Naira; current default is a placeholder of 3500. |
 | NEXT_PUBLIC_FREE_DELIVERY_OVER | Configurable free-delivery subtotal in Naira; current default is a placeholder of 75000. Set to 0 to disable. |
@@ -38,7 +38,7 @@ npm run dev                 # http://localhost:3000 (admin: /b/admin)
 3. **Webhook (backup):** in the Paystack dashboard set the webhook URL to
    https://YOUR-DOMAIN/api/paystack/webhook. It verifies Paystack's signature and marks the order PAID,
    even if the customer closes the tab before returning.
-4. **WhatsApp:** the cart has an "Order on WhatsApp" button that opens a pre-filled message (items, sizes, colours, total).
+4. **WhatsApp:** the cart has an "Order on WhatsApp" button that opens a pre-filled request (items, sizes, colours, and estimated total). This is not a confirmed order; staff must confirm availability, delivery, and payment details. The footer and order-help link use the same configured number. If the number is missing or malformed, WhatsApp buttons are hidden.
 
 Orders live in the Order table. View them with npx prisma studio.
 
