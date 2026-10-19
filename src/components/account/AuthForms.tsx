@@ -82,7 +82,7 @@ export function CustomerRegisterForm({ configured }: { configured: boolean }) {
     <PasswordField id="customer-register-password" label="Password" name="password" autoComplete="new-password" minLength={10} maxLength={128} />
     <small className="muted">Use at least 10 characters.</small>
     <Feedback state={state} />
-    <button className="btn btn-primary btn-block" disabled={pending || phone.length !== 11}>{pending ? "Creating account…" : "Create account"}</button>
+    <button className="btn btn-primary btn-block" disabled={pending}>{pending ? "Creating account…" : "Create account"}</button>
     <p className="small muted">Already have an account? <Link href="/account/login">Sign in</Link></p>
   </form>;
 }
