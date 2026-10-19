@@ -8,12 +8,13 @@
   position: sticky; top: 12px; z-index: 5;
 }
 .admin-brand { display: flex; align-items: center; gap: 10px; }
-.admin-logo { width: 170px; height: auto; }
+.admin-logo { display: block; width: 170px; height: 36px; background: url("/brand/Text-Logo-WhiteBG.svg") center / cover no-repeat; }
 .admin-nav { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
 .admin-nav a { padding: 8px 14px; border-radius: 999px; font-weight: 600; font-size: 0.92rem; }
 .admin-nav a:hover { background: rgba(255, 255, 255, 0.8); }
 .admin-user { display: flex; align-items: center; gap: 12px; }
 .admin-user .btn { padding: 8px 16px; }
+.admin-signout svg { display: none; width: 18px; height: 18px; }
 
 .admin-main { display: block; }
 .admin-title { margin-bottom: 16px; }
@@ -84,4 +85,28 @@ a.stat:hover { background: rgba(255, 255, 255, 0.9); }
   .row-pair { grid-template-columns: 1fr 110px auto; }
   .row-color { grid-template-columns: 52px 1fr auto; }
   .admin-savebar { border-radius: var(--radius); }
+}
+@media (max-width: 640px) {
+  .admin-shell { width: min(100% - 16px, 1040px); padding-top: 8px; }
+  .admin-bar {
+    position: sticky; top: 4px; height: 50px; min-height: 50px; flex-wrap: nowrap;
+    gap: 6px; padding: 5px 8px; border-radius: 999px; margin-bottom: 16px;
+  }
+  .admin-brand { flex: 0 0 36px; width: 36px; height: 36px; overflow: hidden; }
+  .admin-brand .pill { display: none; }
+  .admin-logo { flex: 0 0 36px; width: 36px; height: 36px; background-image: url("/brand/Standalone-icon-WhiteBG.svg"); background-size: contain; }
+  .admin-nav {
+    flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; gap: 0; overflow-x: auto;
+    scrollbar-width: none; white-space: nowrap;
+  }
+  .admin-nav::-webkit-scrollbar { display: none; }
+  .admin-nav a { flex: 0 0 auto; padding: 6px 5px; font-size: 0.74rem; white-space: nowrap; }
+  .admin-user { flex: 0 0 36px; gap: 0; }
+  .admin-user .muted { display: none; }
+  .admin-user .admin-signout {
+    display: inline-flex; align-items: center; justify-content: center; width: 36px; min-width: 36px;
+    height: 36px; padding: 0; font-size: 0;
+  }
+  .admin-signout svg { display: block; }
+  .admin-signout-label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 }

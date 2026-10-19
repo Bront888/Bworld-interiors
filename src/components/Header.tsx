@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useCart } from "./CartProvider";
 import { STORE_NAME } from "@/lib/config";
@@ -12,14 +11,7 @@ export default function Header() {
     <header className="site-header">
       <div className="glass header-bar">
         <Link href="/" className="brand" aria-label={`${STORE_NAME} home`}>
-          <Image
-            src="/brand/Text-Logo-WhiteBG.svg"
-            alt="Bworld Interiors"
-            width={300}
-            height={29}
-            priority
-            className="brand-logo"
-          />
+          <span aria-hidden="true" className="brand-logo" />
         </Link>
 
         <nav className="nav" aria-label="Main">
