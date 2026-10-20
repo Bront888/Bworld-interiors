@@ -13,9 +13,14 @@ export function normalizeWhatsappNumber(value: string | undefined): string {
 export const WHATSAPP_NUMBER = normalizeWhatsappNumber(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER);
 export const whatsappEnabled = WHATSAPP_NUMBER.length > 0;
 
+export function whatsappLinkFor(number: string | undefined, message: string): string {
+  const normalized = normalizeWhatsappNumber(number);
+  if (!normalized) return "";
+  return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
+}
+
 export function whatsappLink(message: string): string {
-  if (!whatsappEnabled) return "";
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+  return whatsappLinkFor(WHATSAPP_NUMBER, message);
 }
 
 /** Shown wherever customers can choose between paying online and ordering on WhatsApp. */
