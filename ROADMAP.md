@@ -155,7 +155,17 @@ Tasks:
 
 ## Phase 5A — Security alert response, audit, and remediation gate
 
-**Status: REQUIRED — initial repository audit recorded; findings await owner review and remaining live verification.**
+### Phase 5A remediation log — 2026-10-22
+
+- Owner reviewed and approved the recorded audit findings and authorized remediation on `feat/storefront-development`. Do not merge to `main`, deploy, or run database writes as part of this remediation.
+- **Implemented in code:** `getClientAddress` no longer trusts `X-Real-IP` or `X-Forwarded-For` by default. Both admin and customer authentication rate limiters share this helper, so the default is a single `unknown` bucket until the host trust boundary is verified. This prevents trivial spoofed-header rotation, but one client can consume the shared budget; it is a conservative interim posture, not the final deployment configuration.
+- **Host-dependent opt-in:** `TRUST_PROXY_IP_HEADERS=true` enables validated IP-header parsing. Do not enable it until the chosen host is confirmed to overwrite client-supplied headers and block direct origin access. The environment example defaults it to false. After deployment, test header spoofing and direct-origin reachability before opting in.
+- **Tests added:** `tests/admin-rate-limit.test.ts` now covers default fail-closed behavior and explicit opt-in parsing. Tests were not executed through the GitHub connector; run `npm test` and `npm run typecheck` in the repository runtime before treating this change as verified.
+- **Still open:** verify RLS and effective grants against the correct Supabase project using read-only queries; confirm backup/restore; approve a retention/deletion/privacy-request policy; verify customer/admin session isolation, cross-account order ownership, recovery email delivery, and session invalidation; review global security headers and verify them on the deployed host; verify rotated Paystack test-key installation without exposing its value.
+- **Owner decision required before launch:** decide whether the public high-entropy order reference may continue to reveal order items and totals. Current page does not display customer name, email, phone, or address. Do not change this behavior without an explicit product decision.
+- The initial repository audit was read-only. This log records the first authorized code change; no Supabase, deployment, or secret settings were changed.
+
+**Status: IN PROGRESS — owner reviewed and approved the findings on 2026-10-22; first code-level remediation recorded below. Deployment and live database gates remain open.**
 
 **Purpose:** Respond to the concerns raised by the two uploaded warning videos by establishing an evidence-based security baseline before implementing broader identity/admin surfaces or approving a production launch. Video content is a source of risk leads, not proof that a vulnerability exists; independently verify each concern and record what the evidence supports.
 
@@ -414,4 +424,4 @@ Update this section as work proceeds. Do not silently skip a phase.
 8. Ask for or record approval at the gate before proceeding to the next phase.
 9. Do not merge into `main`, change branches, or skip phases without explicit user approval.
 
-**Current state:** Phases 0–5 — including payment and order lifecycle integrity — are recorded complete. The initial Phase 5A repository audit is recorded; its findings still require owner review and triage, and live database/deployment verification remains incomplete. Phase 6 remains in progress: customer account flows are implemented but require clean-session customer/admin separation and ownership/session verification. Phase 7 admin catalogue/inventory is complete as of 2026-10-19 after passing its live persistence/storefront and unauthenticated mutation checks. Phase 8 admin order operations passed its exit gate on 2026-10-19 after the owner verified a paid test order through processing to fulfilled while payment remained paid. This does not close Phase 5A or Phase 6 and does not indicate production readiness.
+**Current state:** Phases 0–5 — including payment and order lifecycle integrity — are recorded complete. The initial Phase 5A audit findings were reviewed and approved by the owner on 2026-10-22; code-level remediation has begun, and live database/deployment verification remains incomplete. Phase 6 remains in progress: customer account flows are implemented but require clean-session customer/admin separation and ownership/session verification. Phase 7 admin catalogue/inventory is complete as of 2026-10-19 after passing its live persistence/storefront and unauthenticated mutation checks. Phase 8 admin order operations passed its exit gate on 2026-10-19 after the owner verified a paid test order through processing to fulfilled while payment remained paid. This does not close Phase 5A or Phase 6 and does not indicate production readiness.
