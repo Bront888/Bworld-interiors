@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { guardAdminApi, isResponse, json } from "@/lib/admin-api";
 import { validateProductInput, type RawProductInput } from "@/lib/catalogue-validate";
 
@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 
 // Create a product. Photos are uploaded afterwards, one request per photo.
 export async function POST(req: Request) {
+  const prisma = getDb();
   const admin = await guardAdminApi(req);
   if (isResponse(admin)) return admin;
 

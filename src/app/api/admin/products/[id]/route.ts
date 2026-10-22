@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { guardAdminApi, isResponse, json } from "@/lib/admin-api";
 import { validateProductInput, type RawProductInput } from "@/lib/catalogue-validate";
 import { productHasOrders } from "@/lib/catalogue";
@@ -12,6 +12,7 @@ type Ctx = { params: Promise<{ id: string }> };
 // Update a product. The slug is fixed once created: orders remember products by
 // slug, so changing it would break the "has this ever been ordered?" check.
 export async function PATCH(req: Request, { params }: Ctx) {
+  const prisma = getDb();
   const admin = await guardAdminApi(req);
   if (isResponse(admin)) return admin;
   const { id } = await params;
@@ -56,6 +57,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
 // Anything that has been ordered must be archived instead, so order history
 // keeps making sense.
 export async function DELETE(req: Request, { params }: Ctx) {
+  const prisma = getDb();
   const admin = await guardAdminApi(req);
   if (isResponse(admin)) return admin;
   const { id } = await params;

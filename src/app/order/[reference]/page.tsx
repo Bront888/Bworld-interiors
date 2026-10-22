@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { verifyTransaction } from "@/lib/paystack";
 import { isFailedPaystackPayment, isSuccessfulPaystackPayment } from "@/lib/payment-integrity";
 import { markOrderFailed, markOrderPaid, type OrderItem } from "@/lib/orders";
@@ -15,6 +15,7 @@ export const metadata: Metadata = { title: "Your order", robots: { index: false 
 type Params = Promise<{ reference: string }>;
 
 export default async function OrderPage({ params }: { params: Params }) {
+  const prisma = getDb();
   const { reference } = await params;
   let order = await prisma.order.findUnique({ where: { reference } });
   if (!order) notFound();

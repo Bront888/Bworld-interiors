@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { destroyOtherSessions, destroySession, requireAdmin } from "@/lib/admin-auth";
 import { hashPassword, passwordProblem, PASSWORD_MAX, verifyPassword } from "@/lib/password";
 
@@ -15,6 +15,7 @@ export async function logoutAction() {
 
 // Server actions are public endpoints: each one checks the session itself.
 export async function changePasswordAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const prisma = getDb();
   const admin = await requireAdmin();
 
   const current = String(formData.get("current") ?? "").slice(0, PASSWORD_MAX);
@@ -35,6 +36,7 @@ export async function changePasswordAction(_prev: FormState, formData: FormData)
 }
 
 export async function createAdminAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const prisma = getDb();
   await requireAdmin();
 
   const email = String(formData.get("email") ?? "").trim().toLowerCase().slice(0, 200);

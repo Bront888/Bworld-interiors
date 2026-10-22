@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
-import { prisma } from "./db";
+import { getDb } from "./db";
 
 export const ADMIN_LOGIN_WINDOW_MS = 15 * 60 * 1000;
 export const ADMIN_LOGIN_MAX_ATTEMPTS = 10;
@@ -35,6 +35,7 @@ export function isAdminLoginAttemptAllowed(attempts: number): boolean {
 
 /** Atomically consume a shared Postgres-backed login attempt for this client IP. */
 export async function consumeAdminLoginAttempt(headers: Pick<Headers, "get">): Promise<boolean> {
+  const prisma = getDb();
   const secret = process.env.DATABASE_URL;
   if (!secret) throw new Error("Admin login throttle is not configured.");
 

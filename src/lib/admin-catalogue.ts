@@ -1,6 +1,6 @@
 import "server-only";
 import type { Prisma, ProductStatus } from "@prisma/client";
-import { prisma } from "./db";
+import { getDb } from "./db";
 import { imageUrl, toProduct } from "./catalogue";
 import type { Product } from "./products";
 
@@ -32,6 +32,7 @@ function toAdminProduct(row: Row): AdminProduct {
 }
 
 export async function listAdminProducts(status?: ProductStatus): Promise<AdminProduct[]> {
+  const prisma = getDb();
   const rows = await prisma.product.findMany({
     where: status ? { status } : undefined,
     include,
@@ -41,11 +42,13 @@ export async function listAdminProducts(status?: ProductStatus): Promise<AdminPr
 }
 
 export async function getAdminProduct(id: string): Promise<AdminProduct | null> {
+  const prisma = getDb();
   const row = await prisma.product.findUnique({ where: { id }, include });
   return row ? toAdminProduct(row) : null;
 }
 
 export async function adminStats() {
+  const prisma = getDb();
   const [active, archived, paid, pending] = await Promise.all([
     prisma.product.count({ where: { status: "ACTIVE" } }),
     prisma.product.count({ where: { status: "ARCHIVED" } }),

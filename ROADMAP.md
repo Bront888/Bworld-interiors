@@ -31,6 +31,33 @@ Tasks:
 
 **Exit gate:** Baseline report exists; all runnable checks have recorded results; critical defects and configuration blockers are identified. Do not add substantial features before this gate.
 
+## Cloudflare deployment-readiness workstream — Phases 1–5
+
+This is a separate deployment-readiness track; it does not advance or replace the numbered product phases above. Public deployment and production credentials remain out of scope.
+
+### Phase 1 — Read-only baseline (complete)
+- Verified working branch `feat/storefront-development`, clean initial tree, and matching origin head. Rollback point: `cffe4d63f6e1b6c5a2c01182ef0281b8a429e781`.
+- Baseline stack: Next.js 15.5.28 App Router, React 19.1.0, Prisma 6.19.3, PostgreSQL, Supabase customer auth, Paystack, existing Node middleware.
+- Reviewed dependencies, current scripts/tests, security-sensitive routes and environment variable use. No branch CI run was available to rely on.
+
+### Phase 2 — Compatibility implementation (implemented; runtime verification pending)
+- Selected OpenNext Cloudflare to retain the existing Next.js architecture (rather than migrating to vinext). Added Worker compatibility setup and Node compatibility; Prisma uses the PostgreSQL driver adapter and request-scoped client on Cloudflare Hyperdrive, with `maxUses: 1`.
+- Refactored existing Prisma consumers to retrieve the request-scoped client. No schema changes beyond Prisma client engine configuration.
+
+### Phase 3 — Isolated preview (configuration prepared; disposable database unavailable)
+- Added local-only Wrangler config, `.dev.vars.example`, preview runner, generated type declarations, and static asset headers. Preview runner rejects `DATABASE_URL`, requires a `sk_test_` Paystack key, uses a loopback-only disposable DB target (`bworld_preview`), and overrides auth/site/delivery settings to safe preview values. `.dev.vars` and generated Worker output are ignored.
+- Never use the existing `.env` database target for preview. No isolated PostgreSQL service was available at `127.0.0.1:5432`; do not proceed with route tests until a disposable database is created there and schema is applied.
+
+### Phase 4 — Checks and evidence (partial; deployment-readiness gate NOT MET)
+- Passed after adapter changes: `npm run typecheck`; `npm test` (36/36); `npm run test:payment` (7/7); `npx prisma validate`; `npx prisma generate`; Wrangler type generation against the local config.
+- Not run: production/OpenNext build, Wrangler local Worker startup, routes/auth/catalogue/images, checkout/webhook/security/rate-limit runtime checks. The checkout has an active Next dev server and its dependency tree has stale missing nested files after package installation; avoid changing its `.next` output or mutating `node_modules` while that server is active. Reinstall cleanly after stopping it, then repeat the outstanding checks.
+- No Cloudflare account, database, Paystack live mode, or public deployment was accessed or configured. Paystack test key is required only in a user-created untracked `.dev.vars`.
+
+### Phase 5 — Handoff checkpoint (blocked, not deployment-ready)
+- Required preview variables: `PAYSTACK_SECRET_KEY` (test key only), optional delivery fee/threshold overrides. Supabase values are deliberately replaced by `.invalid` preview values; no real Supabase auth can be tested in this mode. Never put production secrets or `DATABASE_URL` in `.dev.vars`.
+- To resume: stop the active dev server; run a clean `npm ci`; create a disposable local PostgreSQL database named `bworld_preview` on loopback; apply the Prisma schema to that database only; create `.dev.vars` from `.dev.vars.example` with a Paystack test key; run the type, unit, payment, Prisma, OpenNext build and local Worker checks; exercise critical routes and record results here. Fix failures and rerun before calling this deployment-ready.
+- Rollback: restore branch `feat/storefront-development` to baseline commit `cffe4d63f6e1b6c5a2c01182ef0281b8a429e781` only after preserving any subsequent user changes; remove the preview-only `.dev.vars` locally. Do not deploy until the Phase 4 checks pass and the user explicitly resumes deployment.
+
 ## Phase 1 — Brand system and storefront foundation
 
 **Purpose:** Bring the existing interface into alignment with the approved Bworld identity.

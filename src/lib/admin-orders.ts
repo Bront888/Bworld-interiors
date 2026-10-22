@@ -1,11 +1,12 @@
 import "server-only";
 import { Prisma, type FulfillmentStatus, type OrderStatus } from "@prisma/client";
-import { prisma } from "./db";
+import { getDb } from "./db";
 import { fulfillmentStatuses, fulfillmentTransitionProblem } from "./fulfillment";
 
 export { fulfillmentStatuses } from "./fulfillment";
 
 export async function listAdminOrders(options: { query?: string; payment?: string; fulfillment?: string }) {
+  const prisma = getDb();
   const query = (options.query ?? "").trim().slice(0, 120);
   const payment = ["PENDING", "PAID", "FAILED"].includes(options.payment ?? "") ? options.payment as OrderStatus : undefined;
   const fulfillment = fulfillmentStatuses.includes(options.fulfillment as FulfillmentStatus) ? options.fulfillment as FulfillmentStatus : undefined;
@@ -28,6 +29,7 @@ export async function listAdminOrders(options: { query?: string; payment?: strin
 }
 
 export async function getAdminOrder(reference: string) {
+  const prisma = getDb();
   return prisma.order.findUnique({
     where: { reference },
     include: { fulfillmentEvents: { orderBy: { createdAt: "desc" }, include: { adminUser: { select: { email: true, name: true } } } } },
@@ -35,6 +37,7 @@ export async function getAdminOrder(reference: string) {
 }
 
 export async function changeFulfillmentStatus(reference: string, adminUserId: string, to: FulfillmentStatus) {
+  const prisma = getDb();
   return prisma.$transaction(async (tx) => {
     const order = await tx.order.findUnique({ where: { reference }, select: { id: true, status: true, fulfillmentStatus: true } });
     if (!order) return { kind: "not_found" as const };

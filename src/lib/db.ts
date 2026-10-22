@@ -1,8 +1,15 @@
 import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { cache } from "react";
 
-// Reuse one client in dev so hot-reload doesn't open a new connection each time.
-const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+type PreviewCloudflareEnv = CloudflareEnv & {
+  HYPERDRIVE: { connectionString: string };
+};
 
-export const prisma = globalForPrisma.prisma ?? new PrismaClient();
-
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+export const getDb = cache(() => {
+  const { env } = getCloudflareContext();
+  const connectionString = (env as PreviewCloudflareEnv).HYPERDRIVE.connectionString;
+  const adapter = new PrismaPg({ connectionString, maxUses: 1 });
+  return new PrismaClient({ adapter });
+});

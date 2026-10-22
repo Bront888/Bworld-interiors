@@ -1,5 +1,8 @@
 import type { NextConfig } from "next";
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import { getSecurityHeaders } from "./src/lib/security-headers";
+
+initOpenNextCloudflareForDev();
 
 const securityHeaders = getSecurityHeaders();
 
@@ -10,6 +13,7 @@ const adminHeaders = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  serverExternalPackages: ["@prisma/client", ".prisma/client"],
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

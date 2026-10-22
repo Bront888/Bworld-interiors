@@ -1,6 +1,6 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
-import { prisma } from "./db";
+import { getDb } from "./db";
 import type { ColorOption, Product, SizeOption } from "./products";
 
 // Server-side catalogue reads. Only ACTIVE products are ever visible to shoppers
@@ -61,6 +61,7 @@ export function toProduct(row: Row): Product {
 }
 
 export async function listProducts(opts: { category?: string; query?: string } = {}): Promise<Product[]> {
+  const prisma = getDb();
   const q = opts.query?.trim();
   const rows = await prisma.product.findMany({
     where: {
@@ -82,6 +83,7 @@ export async function listProducts(opts: { category?: string; query?: string } =
 }
 
 export async function listFeatured(limit = 8): Promise<Product[]> {
+  const prisma = getDb();
   const rows = await prisma.product.findMany({
     where: { status: "ACTIVE", featured: true },
     include: imageInclude,
@@ -92,12 +94,14 @@ export async function listFeatured(limit = 8): Promise<Product[]> {
 }
 
 export async function getActiveProduct(slug: string): Promise<Product | null> {
+  const prisma = getDb();
   const row = await prisma.product.findFirst({ where: { slug, status: "ACTIVE" }, include: imageInclude });
   return row ? toProduct(row) : null;
 }
 
 /** Active products for the given slugs, keyed by slug (cart + checkout validation). */
 export async function getActiveProductsBySlug(slugs: string[]): Promise<Map<string, Product>> {
+  const prisma = getDb();
   const unique = [...new Set(slugs)];
   if (unique.length === 0) return new Map();
   const rows = await prisma.product.findMany({
@@ -108,6 +112,7 @@ export async function getActiveProductsBySlug(slugs: string[]): Promise<Map<stri
 }
 
 export async function relatedProducts(category: string, excludeSlug: string, limit = 3): Promise<Product[]> {
+  const prisma = getDb();
   const rows = await prisma.product.findMany({
     where: { status: "ACTIVE", categorySlug: category, slug: { not: excludeSlug } },
     include: imageInclude,
@@ -119,6 +124,7 @@ export async function relatedProducts(category: string, excludeSlug: string, lim
 
 /** Active product count per category slug, for the home page tiles. */
 export async function activeCountsByCategory(): Promise<Record<string, number>> {
+  const prisma = getDb();
   const groups = await prisma.product.groupBy({
     by: ["categorySlug"],
     where: { status: "ACTIVE" },
@@ -129,6 +135,7 @@ export async function activeCountsByCategory(): Promise<Record<string, number>> 
 
 /** True when any order (paid or not) contains this product: such products can only be archived. */
 export async function productHasOrders(slug: string): Promise<boolean> {
+  const prisma = getDb();
   const count = await prisma.order.count({
     where: { items: { array_contains: [{ slug }] } },
   });

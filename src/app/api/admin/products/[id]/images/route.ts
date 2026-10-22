@@ -1,5 +1,5 @@
 import { revalidatePath } from "next/cache";
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { guardAdminApi, isResponse, json } from "@/lib/admin-api";
 import { MAX_IMAGE_BYTES, MAX_IMAGES_PER_PRODUCT, sniffImageType } from "@/lib/images";
 import { imageUrl } from "@/lib/catalogue";
@@ -12,6 +12,7 @@ type Ctx = { params: Promise<{ id: string }> };
 // photos first, but nothing here trusts that: size and real file type are
 // checked again on the server.
 export async function POST(req: Request, { params }: Ctx) {
+  const prisma = getDb();
   const admin = await guardAdminApi(req);
   if (isResponse(admin)) return admin;
   const { id } = await params;

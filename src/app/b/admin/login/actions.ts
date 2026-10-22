@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { createSession } from "@/lib/admin-auth";
 import { consumeAdminLoginAttempt } from "@/lib/admin-rate-limit";
 import { dummyHash, PASSWORD_MAX, verifyPassword } from "@/lib/password";
@@ -14,6 +14,7 @@ const LIMITED: LoginState = { error: "Too many sign-in attempts. Please wait bef
 const UNAVAILABLE: LoginState = { error: "Sign-in is temporarily unavailable. Please try again shortly." };
 
 export async function loginAction(_prev: LoginState, formData: FormData): Promise<LoginState> {
+  const prisma = getDb();
   try {
     if (!(await consumeAdminLoginAttempt(await headers()))) return LIMITED;
 

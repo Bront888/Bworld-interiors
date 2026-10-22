@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { prisma } from "./db";
+import { getDb } from "./db";
 import { ADMIN_COOKIE } from "./admin-cookie";
 
 // Session design: the browser holds a random token in an httpOnly cookie; the
@@ -20,6 +20,7 @@ const sha256 = (value: string) => createHash("sha256").update(value).digest("hex
 export type AdminIdentity = { id: string; email: string; name: string | null };
 
 export async function createSession(userId: string): Promise<void> {
+  const prisma = getDb();
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
 
@@ -39,6 +40,7 @@ export async function createSession(userId: string): Promise<void> {
 
 /** The signed-in admin for this request, or null. Cached per request. */
 export const getAdmin = cache(async (): Promise<AdminIdentity | null> => {
+  const prisma = getDb();
   const store = await cookies();
   const token = store.get(COOKIE_NAME)?.value;
   if (!token || token.length > 200) return null;
@@ -58,6 +60,7 @@ export async function requireAdmin(): Promise<AdminIdentity> {
 }
 
 export async function destroySession(): Promise<void> {
+  const prisma = getDb();
   const store = await cookies();
   const token = store.get(COOKIE_NAME)?.value;
   if (token) await prisma.adminSession.deleteMany({ where: { tokenHash: sha256(token) } });
@@ -66,6 +69,7 @@ export async function destroySession(): Promise<void> {
 
 /** Sign out every other device/browser (used after a password change). */
 export async function destroyOtherSessions(userId: string): Promise<void> {
+  const prisma = getDb();
   const store = await cookies();
   const token = store.get(COOKIE_NAME)?.value;
   await prisma.adminSession.deleteMany({

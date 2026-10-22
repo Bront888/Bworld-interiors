@@ -1,5 +1,5 @@
 import { revalidatePath } from "next/cache";
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { guardAdminApi, isResponse, json } from "@/lib/admin-api";
 
 export const dynamic = "force-dynamic";
@@ -8,6 +8,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 // Remove one photo.
 export async function DELETE(req: Request, { params }: Ctx) {
+  const prisma = getDb();
   const admin = await guardAdminApi(req);
   if (isResponse(admin)) return admin;
   const { id } = await params;
@@ -20,6 +21,7 @@ export async function DELETE(req: Request, { params }: Ctx) {
 
 // Make this photo the main (first) one by moving it ahead of the others.
 export async function PATCH(req: Request, { params }: Ctx) {
+  const prisma = getDb();
   const admin = await guardAdminApi(req);
   if (isResponse(admin)) return admin;
   const { id } = await params;

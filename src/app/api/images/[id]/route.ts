@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +8,7 @@ type Ctx = { params: Promise<{ id: string }> };
 // photo's bytes never change (replacing a photo creates a new id), so browsers
 // and CDNs may cache them for a long time.
 export async function GET(_req: Request, { params }: Ctx) {
+  const prisma = getDb();
   const { id } = await params;
   if (!/^[a-z0-9]{10,40}$/i.test(id)) return new Response("Not found", { status: 404 });
 

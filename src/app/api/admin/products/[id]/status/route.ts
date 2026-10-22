@@ -1,5 +1,5 @@
 import { revalidatePath } from "next/cache";
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { guardAdminApi, isResponse, json } from "@/lib/admin-api";
 import { parseProductStatusBody } from "@/lib/catalogue-validate";
 
@@ -9,6 +9,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 // Archive (hide from the shop and from checkout, keep everything) or restore.
 export async function POST(req: Request, { params }: Ctx) {
+  const prisma = getDb();
   const admin = await guardAdminApi(req);
   if (isResponse(admin)) return admin;
   const { id } = await params;

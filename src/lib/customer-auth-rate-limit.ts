@@ -1,5 +1,5 @@
 import "server-only";
-import { prisma } from "./db";
+import { getDb } from "./db";
 import { getClientAddress } from "./admin-rate-limit";
 import { customerAuthKey } from "./customer-auth-utils";
 
@@ -9,6 +9,7 @@ export async function consumeCustomerAuthAttempt(
   headers: Pick<Headers, "get">,
   scope: "login" | "register" | "recover",
 ): Promise<boolean> {
+  const prisma = getDb();
   const secret = process.env.DATABASE_URL;
   if (!secret) throw new Error("Customer authentication throttle is not configured.");
 

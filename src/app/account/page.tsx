@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { getCustomer } from "@/lib/customer-auth";
 import { isSupabaseAuthConfigured } from "@/lib/supabase/env";
 import { naira } from "@/lib/config";
@@ -20,6 +20,7 @@ export default async function CustomerAccountPage() {
   if (!isSupabaseAuthConfigured()) return <main className="container account-shell"><section className="glass panel account-card"><h1 className="display">Customer accounts are not configured</h1><p className="muted">You can still shop and check out as a guest. Account features will be available after Supabase Auth is configured.</p></section></main>;
   const customer = await getCustomer();
   if (!customer) redirect("/account/login");
+  const prisma = getDb();
 
   const orders = await prisma.$queryRaw<AccountOrder[]>`
     SELECT "reference", "status", "total", "createdAt", "items"

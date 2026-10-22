@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin-auth";
 import { AddAdminForm, ChangePasswordForm } from "@/components/admin/AccountForms";
 
@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AccountPage() {
   const admin = await requireAdmin();
+  const prisma = getDb();
   const admins = await prisma.adminUser.findMany({
     select: { id: true, email: true, name: true, lastLoginAt: true },
     orderBy: { createdAt: "asc" },

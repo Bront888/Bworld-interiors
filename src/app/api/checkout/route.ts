@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import type { Prisma } from "@prisma/client";
-import { prisma } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { initializeTransaction, syncPaystackCustomer } from "@/lib/paystack";
 import { markOrderFailed, type OrderItem } from "@/lib/orders";
 import { getActiveProductsBySlug } from "@/lib/catalogue";
@@ -64,6 +64,7 @@ function existingOrderResponse(
 }
 
 export async function POST(req: Request) {
+  const prisma = getDb();
   let body: unknown;
   try {
     body = await req.json();

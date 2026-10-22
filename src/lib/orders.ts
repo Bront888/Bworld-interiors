@@ -1,5 +1,5 @@
 import "server-only";
-import { prisma } from "./db";
+import { getDb } from "./db";
 import { isSuccessfulPaystackPayment, type PaystackPaymentEvidence } from "./payment-integrity";
 
 export type OrderItem = {
@@ -19,6 +19,7 @@ export type VerifiedPaystackTransaction = PaystackPaymentEvidence;
  * evidence can recover an order marked FAILED by an earlier failure response.
  */
 export async function markOrderPaid(reference: string, transaction: VerifiedPaystackTransaction) {
+  const prisma = getDb();
   const order = await prisma.order.findUnique({ where: { reference } });
   if (!order) return null;
 
@@ -38,6 +39,7 @@ export async function markOrderPaid(reference: string, transaction: VerifiedPays
 }
 
 export async function markOrderFailed(reference: string) {
+  const prisma = getDb();
   await prisma.order.updateMany({
     where: { reference, status: "PENDING" },
     data: { status: "FAILED" },
