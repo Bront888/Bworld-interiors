@@ -58,52 +58,6 @@ h1, h2, h3, p, dl, dd { margin: 0; }
     linear-gradient(145deg, #fbf9f4 0%, var(--paper) 55%, #f0ede5 100%);
 }
 
-/* Soft, slow-drifting colour glows behind the page. Only transform is animated
-   (cheap for the browser) and they're blurred and low-opacity so text stays readable. */
-.backdrop::before,
-.backdrop::after {
-  content: "";
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(70px);
-  pointer-events: none;
-  will-change: transform;
-}
-.backdrop::before {
-  width: 56vmax;
-  height: 56vmax;
-  top: -18vmax;
-  right: -14vmax;
-  background:
-    radial-gradient(circle at 42% 42%, rgba(237, 205, 135, 0.42), rgba(209, 169, 92, 0.16) 52%, transparent 70%);
-  animation: glow-drift-a 28s ease-in-out infinite alternate;
-}
-.backdrop::after {
-  width: 60vmax;
-  height: 60vmax;
-  bottom: -24vmax;
-  left: -18vmax;
-  background:
-    radial-gradient(circle at 36% 38%, rgba(115, 134, 115, 0.30), rgba(115, 134, 115, 0.10) 50%, transparent 70%),
-    radial-gradient(circle at 72% 72%, rgba(25, 38, 66, 0.12), transparent 55%);
-  animation: glow-drift-b 36s ease-in-out infinite alternate;
-}
-
-@keyframes glow-drift-a {
-  0%   { transform: translate3d(0, 0, 0) scale(1); }
-  50%  { transform: translate3d(-9vmax, 7vmax, 0) scale(1.08); }
-  100% { transform: translate3d(-3vmax, 14vmax, 0) scale(0.96); }
-}
-@keyframes glow-drift-b {
-  0%   { transform: translate3d(0, 0, 0) scale(1); }
-  50%  { transform: translate3d(10vmax, -8vmax, 0) scale(1.1); }
-  100% { transform: translate3d(16vmax, -2vmax, 0) scale(0.94); }
-}
-
-@media (max-width: 640px) {
-  .backdrop::before, .backdrop::after { filter: blur(48px); }
-}
-
 /* ---------------------------------------------------------------- glass */
 
 .glass {
@@ -406,7 +360,6 @@ h1.display { font-size: clamp(2rem, 4.5vw, 3rem); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .backdrop::before, .backdrop::after { animation: none; }
   .hero-card { animation: none; }
   html { scroll-behavior: auto; }
   * { transition: none !important; }
