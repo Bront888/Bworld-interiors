@@ -7,11 +7,19 @@ export const ADMIN_LOGIN_WINDOW_MS = 15 * 60 * 1000;
 export const ADMIN_LOGIN_MAX_ATTEMPTS = 10;
 const RETENTION_MS = 24 * 60 * 60 * 1000;
 
-/** Prefer the host-provided client IP; fall back to the first forwarded address. */
+/**
+ * Proxy IP headers are attacker-controlled unless the hosting edge is known to
+ * overwrite them and direct origin access is blocked. Fail closed by default;
+ * enable TRUST_PROXY_IP_HEADERS only after verifying that host-level contract.
+ */
 export function getClientAddress(headers: Pick<Headers, "get">): string {
+  if (process.env.TRUST_PROXY_IP_HEADERS !== "true") return "unknown";
+
   const realIp = headers.get("x-real-ip")?.trim();
   if (realIp && isIP(realIp)) return realIp.toLowerCase();
 
+  // Only trust the first address when the configured proxy guarantees that it
+  // removes client-supplied X-Forwarded-For values before forwarding the request.
   const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   return forwarded && isIP(forwarded) ? forwarded.toLowerCase() : "unknown";
 }
