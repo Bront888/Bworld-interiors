@@ -58,6 +58,41 @@ h1, h2, h3, p, dl, dd { margin: 0; }
     linear-gradient(145deg, #fbf9f4 0%, var(--paper) 55%, #f0ede5 100%);
 }
 
+/* Soft floating shapes: flat brand colours (no gradients) that slowly drift and turn.
+   Only transform is animated, so it stays smooth. Low opacity keeps text readable. */
+.shape {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  will-change: transform;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+.shape-1 { width: 34vmax; height: 34vmax; top: 4%;  right: 2%;  border-radius: 50%;                          background: rgba(209, 169, 92, 0.17); animation-name: float-a; animation-duration: 14s; }
+.shape-2 { width: 30vmax; height: 30vmax; bottom: 2%; left: 0%;  border-radius: 58% 42% 55% 45% / 48% 58% 42% 52%; background: rgba(115, 134, 115, 0.16); animation-name: float-b; animation-duration: 18s; }
+.shape-3 { width: 13vmax; height: 13vmax; top: 54%; left: 46%;   border-radius: 50%;                          background: rgba(25, 38, 66, 0.07);  animation-name: float-c; animation-duration: 12s; }
+.shape-4 { width: 22vmax; height: 22vmax; bottom: 14%; right: 9%; border-radius: 45% 55% 40% 60% / 55% 45% 55% 45%; background: rgba(237, 205, 135, 0.20); animation-name: float-b; animation-duration: 16s; animation-direction: alternate-reverse; }
+.shape-5 { width: 15vmax; height: 15vmax; top: 10%; left: 8%;    border-radius: 50%;                          background: rgba(115, 134, 115, 0.13); animation-name: float-a; animation-duration: 20s; animation-direction: alternate-reverse; }
+.shape-6 { width: 26vmax; height: 26vmax; top: 36%; right: -6%;  border-radius: 60% 40% 50% 50% / 45% 55% 45% 55%; background: rgba(25, 38, 66, 0.05);  animation-name: float-c; animation-duration: 22s; }
+
+@keyframes float-a {
+  from { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  to   { transform: translate3d(-7vmax, 9vmax, 0) rotate(24deg) scale(1.08); }
+}
+@keyframes float-b {
+  from { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  to   { transform: translate3d(9vmax, -8vmax, 0) rotate(-28deg) scale(0.94); }
+}
+@keyframes float-c {
+  from { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  to   { transform: translate3d(-6vmax, -9vmax, 0) rotate(18deg) scale(1.12); }
+}
+
+@media (max-width: 640px) {
+  .shape-5, .shape-6 { display: none; }
+}
+
 /* ---------------------------------------------------------------- glass */
 
 .glass {
@@ -360,6 +395,7 @@ h1.display { font-size: clamp(2rem, 4.5vw, 3rem); }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .shape { animation: none; }
   .hero-card { animation: none; }
   html { scroll-behavior: auto; }
   * { transition: none !important; }
