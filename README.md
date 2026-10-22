@@ -23,6 +23,7 @@ npm run dev                 # http://localhost:3000 (admin: /b/admin)
 | Variable | What it is |
 | --- | --- |
 | DATABASE_URL | Postgres connection string (Neon, Supabase, Railway or local Postgres all work). |
+| TRUST_PROXY_IP_HEADERS | Keep `false` unless the chosen hosting proxy is verified to overwrite client-supplied `X-Real-IP` / `X-Forwarded-For` and direct origin access is blocked. If false, auth rate limits share an `unknown` bucket until deployment-specific proxy trust is verified. |
 | PAYSTACK_SECRET_KEY | From the Paystack dashboard → Settings → API Keys. Use sk_test_… while testing. |
 | NEXT_PUBLIC_WHATSAPP_NUMBER | Nigerian WhatsApp number. Accepts `+2348012345678`, `08012345678`, or `8012345678`; leave empty or invalid to hide WhatsApp buttons. |
 | NEXT_PUBLIC_SITE_URL | Public site URL (used for the Paystack return link). |
