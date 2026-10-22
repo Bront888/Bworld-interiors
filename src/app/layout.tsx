@@ -24,7 +24,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body>
-        <div className="backdrop" aria-hidden="true" />
+        <div className="backdrop" aria-hidden="true">
+          <span className="shape shape-1" />
+          <span className="shape shape-2" />
+          <span className="shape shape-3" />
+          <span className="shape shape-4" />
+          <span className="shape shape-5" />
+          <span className="shape shape-6" />
+        </div>
         <CartProvider>
           <SiteChrome header={<Header />} footer={<Footer />}>
             {children}
