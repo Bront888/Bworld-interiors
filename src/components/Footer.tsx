@@ -28,13 +28,17 @@ export default function Footer() {
           </ul>
         </div>
         <div>
-          <p className="footer-title">&nbsp;</p>
+          <p className="footer-title">Shop</p>
           <ul className="footer-list">
             {categories.slice(6).map((c) => (
               <li key={c.slug}>
                 <Link href={`/shop?category=${c.slug}`}>{c.name}</Link>
               </li>
             ))}
+          </ul>
+          <p className="footer-title footer-help-title">Customer information</p>
+          <ul className="footer-list">
+            <li><Link href="/store-information">Contact, delivery and policies</Link></li>
           </ul>
         </div>
       </div>

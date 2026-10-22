@@ -143,6 +143,17 @@ h1, h2, h3, p, dl, dd { margin: 0; }
 .footer-list a:hover { color: var(--accent); }
 .footer-panel .btn { margin-top: 16px; }
 .legal { text-align: center; color: var(--ink-soft); font-size: 0.85rem; margin-top: 16px; }
+.footer-help-title { margin-top: 20px; }
+
+.store-info-nav { margin-top: 24px; }
+.store-info-nav ul { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+.store-info-nav a, .store-info-backlink a { text-decoration: underline; text-underline-offset: 3px; }
+.store-info-sections { display: grid; gap: 16px; margin-top: 20px; }
+.store-info-section { scroll-margin-top: 100px; }
+.store-info-section h2 { margin-bottom: 8px; }
+.store-info-section .btn, .store-info-section .notice { margin-top: 16px; }
+.store-info-section .small { margin-top: 10px; }
+.store-info-backlink { margin-top: 18px; }
 
 /* ----------------------------------------------------------- typography */
 
