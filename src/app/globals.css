@@ -366,20 +366,26 @@ h1.display { font-size: clamp(2rem, 4.5vw, 3rem); }
 
 @media (max-width: 640px) {
   .site-header { top: 4px; width: min(100% - 16px, var(--maxw)); margin: 6px auto 18px; }
-  .header-bar { flex-wrap: nowrap; gap: 6px; min-height: 50px; padding: 5px 8px; }
-  .brand { width: 36px; height: 36px; flex: 0 0 36px; }
+  .header-bar { flex-wrap: nowrap; gap: 4px; min-height: 52px; padding: 4px 6px; }
+  .brand { width: 44px; height: 44px; flex: 0 0 44px; justify-content: center; }
   .brand-logo { width: 36px; height: 36px; background-image: url("/brand/Standalone-icon-WhiteBG.svg"); background-size: contain; background-position: center; }
   .nav {
     flex: 1 1 auto;
     gap: 0;
     min-width: 0;
     overflow-x: auto;
-    justify-content: space-between;
+    justify-content: flex-start;
     scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    /* Fade the right edge so it's clear the category links scroll sideways;
+       the padding lets the last link scroll fully clear of the fade. */
+    padding-right: 22px;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
   }
   .nav::-webkit-scrollbar { display: none; }
-  .nav a { flex: 0 0 auto; padding: 6px 5px; font-size: 0.74rem; white-space: nowrap; }
-  .cart-link { position: relative; flex: 0 0 40px; width: 40px; height: 40px; min-width: 40px; justify-content: center; gap: 0; padding: 0; }
+  .nav a { flex: 0 0 auto; padding: 11px 9px; font-size: 0.9rem; white-space: nowrap; }
+  .cart-link { position: relative; flex: 0 0 44px; width: 44px; height: 44px; min-width: 44px; justify-content: center; gap: 0; padding: 0; }
   .cart-link > span { display: none; }
   .cart-link .badge { position: absolute; top: -4px; right: -5px; min-width: 18px; height: 18px; padding: 0 4px; font-size: 0.65rem; }
   .field-row { grid-template-columns: 1fr; }
@@ -437,7 +443,7 @@ h1.display { font-size: clamp(2rem, 4.5vw, 3rem); }
 .account-link:hover { background: rgba(255, 255, 255, 0.85); }
 
 @media (max-width: 640px) {
-  .account-link { flex: 0 0 40px; width: 40px; height: 40px; justify-content: center; gap: 0; padding: 0; }
+  .account-link { flex: 0 0 44px; width: 44px; height: 44px; justify-content: center; gap: 0; padding: 0; }
   .account-link > span { display: none; }
   .account-order { align-items: flex-start; }
   .account-order-meta { align-items: flex-end; flex-direction: column; gap: 8px; }
