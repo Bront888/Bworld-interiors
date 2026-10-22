@@ -7,16 +7,36 @@ import {
   isAdminLoginAttemptAllowed,
 } from "../src/lib/admin-rate-limit";
 
-test("uses a validated host-provided IP before forwarded headers", () => {
-  assert.equal(
-    getClientAddress(new Headers({ "x-real-ip": "203.0.113.10", "x-forwarded-for": "198.51.100.7" })),
-    "203.0.113.10",
-  );
+test("does not trust proxy IP headers unless explicitly enabled", () => {
+  const previous = process.env.TRUST_PROXY_IP_HEADERS;
+  delete process.env.TRUST_PROXY_IP_HEADERS;
+  try {
+    assert.equal(
+      getClientAddress(new Headers({ "x-real-ip": "203.0.113.10", "x-forwarded-for": "198.51.100.7" })),
+      "unknown",
+    );
+    process.env.TRUST_PROXY_IP_HEADERS = "false";
+    assert.equal(getClientAddress(new Headers({ "x-real-ip": "203.0.113.10" })), "unknown");
+  } finally {
+    if (previous === undefined) delete process.env.TRUST_PROXY_IP_HEADERS;
+    else process.env.TRUST_PROXY_IP_HEADERS = previous;
+  }
 });
 
-test("uses the first valid forwarded IP when the host IP header is absent", () => {
-  assert.equal(getClientAddress(new Headers({ "x-forwarded-for": "198.51.100.7, 203.0.113.10" })), "198.51.100.7");
-  assert.equal(getClientAddress(new Headers({ "x-forwarded-for": "not-an-ip, 203.0.113.10" })), "unknown");
+test("uses validated proxy IP headers only after explicit opt-in", () => {
+  const previous = process.env.TRUST_PROXY_IP_HEADERS;
+  process.env.TRUST_PROXY_IP_HEADERS = "true";
+  try {
+    assert.equal(
+      getClientAddress(new Headers({ "x-real-ip": "203.0.113.10", "x-forwarded-for": "198.51.100.7" })),
+      "203.0.113.10",
+    );
+    assert.equal(getClientAddress(new Headers({ "x-forwarded-for": "198.51.100.7, 203.0.113.10" })), "198.51.100.7");
+    assert.equal(getClientAddress(new Headers({ "x-forwarded-for": "not-an-ip, 203.0.113.10" })), "unknown");
+  } finally {
+    if (previous === undefined) delete process.env.TRUST_PROXY_IP_HEADERS;
+    else process.env.TRUST_PROXY_IP_HEADERS = previous;
+  }
 });
 
 test("rate limit allows the configured budget and rejects attempts beyond it", () => {
