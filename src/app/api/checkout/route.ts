@@ -8,6 +8,7 @@ import { getActiveProductsBySlug } from "@/lib/catalogue";
 import { isValidColor, unitPriceFor } from "@/lib/products";
 import { deliveryFor, NIGERIAN_STATES } from "@/lib/config";
 import { getCustomer } from "@/lib/customer-auth";
+import { consumeCheckoutAttempt } from "@/lib/checkout-rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -65,6 +66,15 @@ function existingOrderResponse(
 
 export async function POST(req: Request) {
   const prisma = getDb();
+  try {
+    if (!(await consumeCheckoutAttempt(req.headers))) {
+      return bad("Too many checkout attempts. Please wait before trying again.", 429, "rate_limited");
+    }
+  } catch {
+    console.error("[checkout] rate limiter unavailable");
+    return bad("Checkout is temporarily unavailable. Please try again shortly.", 503, "rate_limit_unavailable");
+  }
+
   let body: unknown;
   try {
     body = await req.json();
