@@ -17,8 +17,11 @@ const RETENTION_MS = 24 * 60 * 60 * 1000;
 export function getClientAddress(headers: Pick<Headers, "get">): string | null {
   if (process.env.TRUST_PROXY_IP_HEADERS !== "true") return null;
 
-  const cloudflareIp = headers.get("cf-connecting-ip")?.trim();
-  if (cloudflareIp && isIP(cloudflareIp)) return cloudflareIp.toLowerCase();
+  const cloudflareHeader = headers.get("cf-connecting-ip");
+  if (cloudflareHeader !== null) {
+    const cloudflareIp = cloudflareHeader.trim();
+    return cloudflareIp && isIP(cloudflareIp) ? cloudflareIp.toLowerCase() : null;
+  }
 
   const realIp = headers.get("x-real-ip")?.trim();
   if (realIp && isIP(realIp)) return realIp.toLowerCase();
@@ -46,7 +49,7 @@ export async function consumeAdminLoginAttempt(headers: Pick<Headers, "get">): P
   if (!address) return true;
 
   const prisma = getDb();
-  const secret = process.env.RATE_LIMIT_SECRET ??
+  const secret = process.env.RATE_LIMIT_SECRET?.trim() ||
     (process.env.NODE_ENV === "production" ? undefined : process.env.DATABASE_URL);
   if (!secret) throw new Error("Admin login throttle is not configured.");
 
