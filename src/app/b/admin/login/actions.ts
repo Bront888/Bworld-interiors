@@ -6,7 +6,7 @@ import { getDb } from "@/lib/db";
 import { createSession } from "@/lib/admin-auth";
 import { consumeAdminLoginAttempt } from "@/lib/admin-rate-limit";
 import { dummyHash, PASSWORD_MAX, verifyPassword } from "@/lib/password";
-import { ADMIN_ACCOUNT_FAILURE_LIMIT, ADMIN_ADMIN_ACCOUNT_LOCK_MS, isAdminAccountLocked } from "@/lib/admin-lockout-policy";
+import { ADMIN_ACCOUNT_FAILURE_LIMIT, ADMIN_ACCOUNT_LOCK_MS, isAdminAccountLocked } from "@/lib/admin-lockout-policy";
 
 export type LoginState = { error?: string };
 
@@ -49,7 +49,7 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
             "lockedUntil" = CASE
               WHEN "lockedUntil" IS NOT NULL AND "lockedUntil" > ${now} THEN "lockedUntil"
               WHEN "lockedUntil" IS NOT NULL AND "lockedUntil" <= ${now} THEN NULL
-              WHEN "failedAttempts" + 1 >= ${ADMIN_ACCOUNT_FAILURE_LIMIT} THEN ${new Date(now.getTime() + ACCOUNT_LOCK_MS)}
+              WHEN "failedAttempts" + 1 >= ${ADMIN_ACCOUNT_FAILURE_LIMIT} THEN ${new Date(now.getTime() + ADMIN_ACCOUNT_LOCK_MS)}
               ELSE NULL
             END
           WHERE "id" = ${user.id}
