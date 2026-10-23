@@ -28,7 +28,7 @@ export async function consumeCheckoutAttempt(headers: Pick<Headers, "get">): Pro
   const address = getClientAddress(headers);
   if (!address) return true;
 
-  const secret = process.env.RATE_LIMIT_SECRET ??
+  const secret = process.env.RATE_LIMIT_SECRET?.trim() ||
     (process.env.NODE_ENV === "production" ? undefined : process.env.DATABASE_URL);
   if (!secret) throw new Error("Checkout throttle is not configured.");
 
