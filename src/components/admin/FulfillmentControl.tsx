@@ -2,6 +2,15 @@
 
 import { useState } from "react";
 import type { FulfillmentStatus, OrderStatus } from "@prisma/client";
+import { fulfillmentStatuses } from "@/lib/fulfillment";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isFulfillmentStatus(value: unknown): value is FulfillmentStatus {
+  return typeof value === "string" && fulfillmentStatuses.some((status) => status === value);
+}
 
 const nextByStatus: Partial<Record<FulfillmentStatus, FulfillmentStatus[]>> = {
   UNFULFILLED: ["PROCESSING", "CANCELLED"],
@@ -19,9 +28,16 @@ export default function FulfillmentControl({ reference, payment, current }: { re
       const response = await fetch(`/api/admin/orders/${encodeURIComponent(reference)}/fulfillment`, {
         method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: next }),
       });
-      const result = await response.json();
-      if (!response.ok) { setError(result.error ?? "Could not update this order."); return; }
-      setStatus(result.status as FulfillmentStatus);
+      const result: unknown = await response.json();
+      if (!response.ok) {
+        setError(isRecord(result) && typeof result.error === "string" ? result.error : "Could not update this order.");
+        return;
+      }
+      if (!isRecord(result) || !isFulfillmentStatus(result.status)) {
+        setError("The server returned an unexpected order status. Refresh and try again.");
+        return;
+      }
+      setStatus(result.status);
       window.location.reload();
     } catch { setError("Could not update this order. Check your connection and try again."); }
     finally { setBusy(false); }

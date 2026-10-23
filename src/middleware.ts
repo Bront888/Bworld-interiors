@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { CUSTOMER_AUTH_COOKIE, hasAdminCookie } from "@/lib/auth-cookie-names";
+import { getSecurityHeaders } from "@/lib/security-headers";
 import { supabaseAuthConfig } from "@/lib/supabase/env";
 
 export async function middleware(req: NextRequest) {
@@ -44,7 +45,7 @@ export async function middleware(req: NextRequest) {
   if (pathname.startsWith("/api/")) {
     const denied = NextResponse.json({ error: "Not signed in." }, { status: 401 });
     for (const cookie of response.cookies.getAll()) denied.cookies.set(cookie);
-    return denied;
+    return applySecurityHeaders(denied, true);
   }
 
   const url = req.nextUrl.clone();
@@ -52,7 +53,16 @@ export async function middleware(req: NextRequest) {
   url.search = "";
   const denied = NextResponse.redirect(url);
   for (const cookie of response.cookies.getAll()) denied.cookies.set(cookie);
-  return denied;
+  return applySecurityHeaders(denied, true);
+}
+
+function applySecurityHeaders(response: NextResponse, adminRoute: boolean) {
+  for (const { key, value } of getSecurityHeaders()) response.headers.set(key, value);
+  if (adminRoute) {
+    response.headers.set("Cache-Control", "no-store, max-age=0");
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
+  return response;
 }
 
 export const config = {

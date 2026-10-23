@@ -13,7 +13,7 @@ const adminHeaders = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  serverExternalPackages: ["@prisma/client", ".prisma/client"],
+  serverExternalPackages: ["@prisma/client", ".prisma/client", "pg-cloudflare"],
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
