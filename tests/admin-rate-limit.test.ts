@@ -33,6 +33,7 @@ test("uses validated proxy IP headers only after explicit opt-in", () => {
     );
     assert.equal(getClientAddress(new Headers({ "cf-connecting-ip": "192.0.2.55" })), "192.0.2.55");
     assert.equal(getClientAddress(new Headers({ "cf-connecting-ip": "invalid" })), null);
+    assert.equal(getClientAddress(new Headers({ "cf-connecting-ip": "invalid", "x-real-ip": "203.0.113.10" })), null);
     assert.equal(getClientAddress(new Headers({ "x-forwarded-for": "198.51.100.7, 203.0.113.10" })), "198.51.100.7");
     assert.equal(getClientAddress(new Headers({ "x-forwarded-for": "not-an-ip, 203.0.113.10" })), null);
   } finally {
