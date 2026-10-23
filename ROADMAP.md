@@ -524,3 +524,33 @@ Verified implementation commit pushed to `feat/storefront-development`: `65eb28d
 6. At the deployment session, perform smoke tests and verify the selected Cloudflare version/rollback route; stop immediately if the database, runtime, payment, or security evidence diverges from this record.
 
 Official implementation references reviewed: [Cloudflare OpenNext adapter](https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/), [OpenNext database/Prisma guidance](https://opennext.js.org/cloudflare/howtos/db), [Cloudflare Hyperdrive and PostgreSQL](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/), and [Cloudflare Prisma ORM/Hyperdrive guidance](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-drivers-and-libraries/prisma-orm/).
+
+
+## Security remediation follow-up — 2026-10-23
+
+**Working branch:** `feat/storefront-development` only. No changes were made to `main`; no deployment or production database operation was performed.
+
+### Source changes implemented
+
+- Added admin account lockout: five failed password attempts lock the account for 15 minutes. Failure increments and lock state are updated in one PostgreSQL statement; a successful login uses a conditional update so a concurrent lock cannot be silently cleared after password verification. A successful login resets the counter and lock.
+- Changed trusted client-IP resolution to return no address when proxy trust is disabled or no valid trusted IP is available. It prefers Cloudflare's `CF-Connecting-IP` when present and rejects an invalid value rather than falling back to a different, potentially spoofable header.
+- Removed the shared `unknown` IP rate-limit bucket. Sharing one bucket could allow one visitor to deny service to all customers/admins. When no trusted IP is available, IP-based application throttles are skipped; therefore this is **not** a launch-safe production configuration.
+- Added a PostgreSQL-backed checkout throttle of 20 attempts per trusted IP per 15 minutes. It uses the existing `CustomerAuthRateLimit` storage table with a distinct HMAC scope; raw IP addresses are not stored. Checkout fails with HTTP 503 if the throttle storage/configuration fails after a trusted address is identified, and HTTP 429 when the budget is exceeded. Checkout idempotency behavior is retained.
+- Documented the dedicated production `RATE_LIMIT_SECRET`. It must be high entropy, separate from database credentials, and configured only in the runtime secret store.
+- Added unit tests for lockout policy, trusted proxy parsing, and checkout budget boundaries.
+
+### Verification status
+
+- **Not run in this session:** `npm test`, `npm run typecheck`, production build, or live integration tests. GitHub repository editing tools were used to commit the source changes; they do not execute the repository test suite. Do not treat the added tests as passing until they run in the working development environment.
+- CSP remains `Content-Security-Policy-Report-Only`. Enforcing it without a production-like browser compatibility run could break Next.js hydration, Supabase authentication, images, or payment navigation. Promotion to an enforced CSP remains a deliberate gate, not a completed protection.
+- The checkout throttle reuses an existing rate-limit table and introduces no Prisma schema change. Confirm the existing table exists in the target database before enabling trusted-IP throttling there.
+- The current source still does not prove the hosting edge overwrites spoofable headers, blocks direct-origin access, or has `TRUST_PROXY_IP_HEADERS=true` configured. Do not enable that setting until these conditions are verified.
+- Production secret configuration, live security headers, database grants/RLS, backups/recovery, Cloudflare runtime compatibility, and production payment behavior remain unverified. No production keys or secrets were accessed.
+
+### Required next verification gate
+
+1. On `feat/storefront-development`, run `npm test`, `npm run typecheck`, `npm run test:payment`, `npx prisma validate`, and the supported OpenNext/Worker build checks.
+2. In an isolated test database, exercise five failed admin logins, lock duration/expiry, success reset, concurrent attempts, checkout attempt 20/21, and legitimate idempotent retries.
+3. Verify Cloudflare sanitizes `CF-Connecting-IP` and direct origin is unreachable before setting `TRUST_PROXY_IP_HEADERS=true`; use a dedicated high-entropy `RATE_LIMIT_SECRET`.
+4. Run a browser smoke test in the supported Cloudflare runtime, review CSP violation reports, and only then decide whether to enforce CSP.
+5. Keep the deployment-readiness gate closed until the Prisma Worker runtime, database-backed routes, payment integration, and recovery checks are verified. Do not merge to `main` without explicit owner authorization.
