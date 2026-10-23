@@ -1,3 +1,6 @@
+// Keep CSP in report-only mode until a supported production-like browser run verifies
+// Next.js hydration, inline styles, image sources, Supabase auth and payment navigation.
+// Do not promote this to Content-Security-Policy based on unit tests alone.
 export const CONTENT_SECURITY_POLICY_REPORT_ONLY = [
   "default-src 'self'",
   "base-uri 'self'",
