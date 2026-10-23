@@ -1,0 +1,149 @@
+generator client {
+  provider = "prisma-client-js"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+enum FulfillmentStatus {
+  UNFULFILLED
+  PROCESSING
+  FULFILLED
+  CANCELLED
+}
+
+model Order {
+  id                     String                  @id @default(cuid())
+  reference              String                  @unique
+  checkoutIdempotencyKey String?                 @unique
+  authorizationUrl       String?
+  status                 OrderStatus             @default(PENDING)
+  fulfillmentStatus      FulfillmentStatus       @default(UNFULFILLED)
+  customerId             String?
+  customerName           String
+  email                  String
+  phone                  String
+  address                String
+  city                   String
+  state                  String
+  note                   String?
+  items                  Json
+  subtotal               Int
+  deliveryFee            Int
+  total                  Int
+  paidAt                 DateTime?
+  createdAt              DateTime                @default(now())
+  fulfillmentEvents      OrderFulfillmentEvent[]
+
+  @@index([status, createdAt])
+  @@index([customerId, createdAt])
+}
+
+model OrderFulfillmentEvent {
+  id          String            @id @default(cuid())
+  orderId     String
+  order       Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  adminUserId String
+  adminUser   AdminUser         @relation(fields: [adminUserId], references: [id], onDelete: Restrict)
+  fromStatus  FulfillmentStatus
+  toStatus    FulfillmentStatus
+  createdAt   DateTime          @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+enum ProductStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+// Product groups ("categories") are a fixed list in src/lib/products.ts; products
+// reference them by slug. Archived products are hidden from the storefront and
+// rejected at checkout, but stay in the database so past orders remain meaningful.
+model Product {
+  id           String         @id @default(cuid())
+  slug         String         @unique
+  name         String
+  categorySlug String
+  /// Base price in Naira. When `sizes` is set this equals the cheapest size price.
+  price        Int
+  /// [{ "label": "Queen (6 x 6 ft)", "price": 36000 }]
+  sizes        Json?
+  /// [{ "name": "Ivory", "hex": "#f3ead9" }]
+  colors       Json?
+  blurb        String
+  /// string[]
+  details      Json
+  featured     Boolean        @default(false)
+  status       ProductStatus  @default(ACTIVE)
+  archivedAt   DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  images       ProductImage[]
+
+  @@index([status, categorySlug])
+  @@index([status, featured])
+}
+
+// Images are stored in the database so uploads work on any host (no disk/bucket
+// needed). The admin uploader shrinks photos in the browser first.
+model ProductImage {
+  id          String   @id @default(cuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  contentType String
+  data        Bytes
+  position    Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  @@index([productId, position])
+}
+
+model AdminUser {
+  id                String                  @id @default(cuid())
+  email             String                  @unique
+  name              String?
+  passwordHash      String
+  failedAttempts    Int                     @default(0)
+  lockedUntil       DateTime?
+  lastLoginAt       DateTime?
+  createdAt         DateTime                @default(now())
+  sessions          AdminSession[]
+  fulfillmentEvents OrderFulfillmentEvent[]
+}
+
+model AdminSession {
+  id        String    @id @default(cuid())
+  /// SHA-256 of the random cookie token; the raw token is never stored.
+  tokenHash String    @unique
+  userId    String
+  user      AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AdminLoginRateLimit {
+  keyHash         String   @id
+  attempts        Int      @default(0)
+  windowStartedAt DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model CustomerAuthRateLimit {
+  keyHash         String   @id
+  attempts        Int      @default(0)
+  windowStartedAt DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}

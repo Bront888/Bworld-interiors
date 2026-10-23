@@ -1,0 +1,50 @@
+{
+  "name": "bworld-interiors",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --hostname 0.0.0.0",
+    "predev": "prisma generate",
+    "build": "next build",
+    "preview": "node scripts/cloudflare-preview.mjs",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "cf-typegen": "npx wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
+    "start": "next start",
+    "postinstall": "prisma generate",
+    "db:push": "prisma db push",
+    "typecheck": "tsc --noEmit",
+    "test:payment": "node --experimental-strip-types --test src/lib/payment-integrity.test.mjs",
+    "admin:create": "node scripts/create-admin.mjs",
+    "test": "node --conditions=react-server --import tsx --test \"tests/*.test.ts\"",
+    "db:seed": "node --import tsx scripts/seed-catalogue.mjs",
+    "db:harden": "prisma db execute --file prisma/harden-public-tables.sql --schema prisma/schema.prisma"
+  },
+  "dependencies": {
+    "@opennextjs/cloudflare": "^1.20.13",
+    "@prisma/adapter-pg": "^6.19.3",
+    "@prisma/client": "^6.0.0",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.118.0",
+    "next": "^16.4.2",
+    "pg": "8.16.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "prisma": "^6.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5",
+    "@types/pg": "^8.15.5",
+    "dotenv": "^16.4.7",
+    "wrangler": "4.149.0"
+  },
+  "overrides": {
+    "postcss": "8.5.23",
+    "sharp": "0.35.5",
+    "deepmerge-ts": "8.0.2"
+  }
+}
