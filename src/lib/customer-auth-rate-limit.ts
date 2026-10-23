@@ -15,7 +15,7 @@ export async function consumeCustomerAuthAttempt(
   if (!address) return true;
 
   const prisma = getDb();
-  const secret = process.env.RATE_LIMIT_SECRET ??
+  const secret = process.env.RATE_LIMIT_SECRET?.trim() ||
     (process.env.NODE_ENV === "production" ? undefined : process.env.DATABASE_URL);
   if (!secret) throw new Error("Customer authentication throttle is not configured.");
 
