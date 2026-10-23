@@ -13,10 +13,10 @@ test("does not trust proxy IP headers unless explicitly enabled", () => {
   try {
     assert.equal(
       getClientAddress(new Headers({ "x-real-ip": "203.0.113.10", "x-forwarded-for": "198.51.100.7" })),
-      "unknown",
+      null,
     );
     process.env.TRUST_PROXY_IP_HEADERS = "false";
-    assert.equal(getClientAddress(new Headers({ "x-real-ip": "203.0.113.10" })), "unknown");
+    assert.equal(getClientAddress(new Headers({ "x-real-ip": "203.0.113.10" })), null);
   } finally {
     if (previous === undefined) delete process.env.TRUST_PROXY_IP_HEADERS;
     else process.env.TRUST_PROXY_IP_HEADERS = previous;
@@ -32,9 +32,9 @@ test("uses validated proxy IP headers only after explicit opt-in", () => {
       "203.0.113.10",
     );
     assert.equal(getClientAddress(new Headers({ "cf-connecting-ip": "192.0.2.55" })), "192.0.2.55");
-    assert.equal(getClientAddress(new Headers({ "cf-connecting-ip": "invalid" })), "unknown");
+    assert.equal(getClientAddress(new Headers({ "cf-connecting-ip": "invalid" })), null);
     assert.equal(getClientAddress(new Headers({ "x-forwarded-for": "198.51.100.7, 203.0.113.10" })), "198.51.100.7");
-    assert.equal(getClientAddress(new Headers({ "x-forwarded-for": "not-an-ip, 203.0.113.10" })), "unknown");
+    assert.equal(getClientAddress(new Headers({ "x-forwarded-for": "not-an-ip, 203.0.113.10" })), null);
   } finally {
     if (previous === undefined) delete process.env.TRUST_PROXY_IP_HEADERS;
     else process.env.TRUST_PROXY_IP_HEADERS = previous;
