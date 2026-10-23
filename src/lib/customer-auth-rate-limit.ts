@@ -9,6 +9,11 @@ export async function consumeCustomerAuthAttempt(
   headers: Pick<Headers, "get">,
   scope: "login" | "register" | "recover",
 ): Promise<boolean> {
+  const address = getClientAddress(headers);
+  // Supabase Auth remains the authentication authority. Until the hosting proxy
+  // is explicitly trusted, avoid a shared "unknown" bucket that one client can exhaust.
+  if (!address) return true;
+
   const prisma = getDb();
   const secret = process.env.RATE_LIMIT_SECRET ??
     (process.env.NODE_ENV === "production" ? undefined : process.env.DATABASE_URL);
@@ -18,7 +23,7 @@ export async function consumeCustomerAuthAttempt(
   const maximum = scope === "login" ? 10 : 6;
   const now = new Date();
   const windowStart = new Date(now.getTime() - windowMs);
-  const keyHash = customerAuthKey(`customer-${scope}`, getClientAddress(headers), secret);
+  const keyHash = customerAuthKey(`customer-${scope}`, address, secret);
   const rows = await prisma.$queryRaw<{ attempts: number }[]>`
     INSERT INTO "CustomerAuthRateLimit" ("keyHash", "attempts", "windowStartedAt", "updatedAt")
     VALUES (${keyHash}, 1, ${now}, ${now})
