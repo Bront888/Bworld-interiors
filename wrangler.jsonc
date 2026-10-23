@@ -1,8 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "bworld-interiors-preview",
+  "name": "bworld-interiors",
   "main": ".open-next/worker.js",
-  "compatibility_date": "2026-10-22",
+  "compatibility_date": "2026-10-23",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": false,
   "assets": {
@@ -12,7 +12,7 @@
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
-      "service": "bworld-interiors-preview"
+      "service": "bworld-interiors"
     }
   ],
   "hyperdrive": [

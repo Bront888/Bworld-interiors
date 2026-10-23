@@ -32,6 +32,7 @@ const env = {
   NEXT_PUBLIC_WHATSAPP_NUMBER: "",
   NEXT_PUBLIC_DELIVERY_FEE: previewVars.NEXT_PUBLIC_DELIVERY_FEE ?? "3500",
   NEXT_PUBLIC_FREE_DELIVERY_OVER: previewVars.NEXT_PUBLIC_FREE_DELIVERY_OVER ?? "75000",
+  RATE_LIMIT_SECRET: "local-preview-only-not-a-secret",
   ADMIN_EMAIL: "preview-admin@invalid.local",
   ADMIN_PASSWORD: "preview-only-not-a-real-credential",
   TRUST_PROXY_IP_HEADERS: "false",
