@@ -18,7 +18,7 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "00000000000000000000000000000000",
+      "id": "623d586f123b48f6bc74f6cf8ec65fd6",
       "localConnectionString": "postgresql://bworld_preview:bworld_preview@127.0.0.1:5432/bworld_preview"
     }
   ]
