@@ -6,14 +6,13 @@ import { getDb } from "@/lib/db";
 import { createSession } from "@/lib/admin-auth";
 import { consumeAdminLoginAttempt } from "@/lib/admin-rate-limit";
 import { dummyHash, PASSWORD_MAX, verifyPassword } from "@/lib/password";
+import { ADMIN_ACCOUNT_FAILURE_LIMIT, ADMIN_ADMIN_ACCOUNT_LOCK_MS, isAdminAccountLocked } from "@/lib/admin-lockout-policy";
 
 export type LoginState = { error?: string };
 
 const FAILED: LoginState = { error: "That email and password don't match." };
 const LIMITED: LoginState = { error: "Too many sign-in attempts. Please wait before trying again." };
 const UNAVAILABLE: LoginState = { error: "Sign-in is temporarily unavailable. Please try again shortly." };
-const ACCOUNT_FAILURE_LIMIT = 5;
-const ACCOUNT_LOCK_MS = 15 * 60 * 1000;
 
 export async function loginAction(_prev: LoginState, formData: FormData): Promise<LoginState> {
   const prisma = getDb();
@@ -32,7 +31,7 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
       select: { id: true, passwordHash: true, lockedUntil: true },
     });
     const now = new Date();
-    const locked = Boolean(user?.lockedUntil && user.lockedUntil > now);
+    const locked = isAdminAccountLocked(user?.lockedUntil ?? null, now);
 
     // Keep the expensive comparison for unknown accounts to reduce account discovery by timing.
     const matches = await verifyPassword(password, user?.passwordHash ?? (await dummyHash()));
@@ -50,7 +49,7 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
             "lockedUntil" = CASE
               WHEN "lockedUntil" IS NOT NULL AND "lockedUntil" > ${now} THEN "lockedUntil"
               WHEN "lockedUntil" IS NOT NULL AND "lockedUntil" <= ${now} THEN NULL
-              WHEN "failedAttempts" + 1 >= ${ACCOUNT_FAILURE_LIMIT} THEN ${new Date(now.getTime() + ACCOUNT_LOCK_MS)}
+              WHEN "failedAttempts" + 1 >= ${ADMIN_ACCOUNT_FAILURE_LIMIT} THEN ${new Date(now.getTime() + ACCOUNT_LOCK_MS)}
               ELSE NULL
             END
           WHERE "id" = ${user.id}
