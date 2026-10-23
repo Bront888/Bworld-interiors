@@ -524,3 +524,13 @@ Verified implementation commit pushed to `feat/storefront-development`: `65eb28d
 6. At the deployment session, perform smoke tests and verify the selected Cloudflare version/rollback route; stop immediately if the database, runtime, payment, or security evidence diverges from this record.
 
 Official implementation references reviewed: [Cloudflare OpenNext adapter](https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/), [OpenNext database/Prisma guidance](https://opennext.js.org/cloudflare/howtos/db), [Cloudflare Hyperdrive and PostgreSQL](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/), and [Cloudflare Prisma ORM/Hyperdrive guidance](https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-drivers-and-libraries/prisma-orm/).
+
+
+### Hyperdrive binding update — 2026-10-23
+
+- The owner created a Cloudflare Hyperdrive configuration for the main Bworld Interiors Supabase PostgreSQL database. Configuration ID: `623d586f123b48f6bc74f6cf8ec65fd6`.
+- Updated `wrangler.jsonc` on the review branch `chore/cloudflare-hyperdrive-binding` so the `HYPERDRIVE` binding references this real configuration ID instead of the all-zero placeholder.
+- The local-only `localConnectionString` remains pointed at `127.0.0.1` / `bworld_preview`; it is for local preview only and is not the production database URL.
+- No schema changes, migrations, database queries, role changes, DNS changes, or Worker deployment were performed by this repository edit. Creating the Hyperdrive configuration stores the database connection settings in Cloudflare, but the application has not been deployed using the binding.
+- The Prisma WASM runtime failure affecting `/shop` remains unresolved. Do not treat this config edit as proof that database-backed routes work.
+- This change is isolated on `chore/cloudflare-hyperdrive-binding`; it has not been merged into `feat/storefront-development`. Review the diff and check Cloudflare build triggers before promoting it, because a commit to the configured build branch may initiate deployment automatically.
