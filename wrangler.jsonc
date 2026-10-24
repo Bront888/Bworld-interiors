@@ -4,7 +4,11 @@
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-10-23",
   "compatibility_flags": ["nodejs_compat"],
-  "workers_dev": false,
+  "workers_dev": true,
+  "vars": {
+    "NEXT_PUBLIC_SITE_URL": "https://bworld-interiors.chinedumjideofor.workers.dev",
+    "TRUST_PROXY_IP_HEADERS": "false"
+  },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
