@@ -23,7 +23,7 @@ npm run dev                 # http://localhost:3000 (admin: /b/admin)
 | Variable | What it is |
 | --- | --- |
 | DATABASE_URL | Postgres connection string (Neon, Supabase, Railway or local Postgres all work). |
-| TRUST_PROXY_IP_HEADERS | Keep `false` unless the chosen hosting proxy is verified to overwrite client-supplied `X-Real-IP` / `X-Forwarded-For` and direct origin access is blocked. If false, auth rate limits share an `unknown` bucket until deployment-specific proxy trust is verified. |
+| RATE_LIMIT_SECRET | Required in production; generate a unique high-entropy secret for HMAC rate-limit keys. Never reuse `DATABASE_URL` or commit the value. Local development may fall back to `DATABASE_URL`. |\n| TRUST_PROXY_IP_HEADERS | Keep `false` until Cloudflare is confirmed to overwrite client-supplied IP headers and direct-origin access is blocked. When false or no valid trusted IP is present, IP-based app throttles are skipped rather than using a shared bucket that creates a denial-of-service risk. Do not publicly launch until this proxy trust is configured and verified. |
 | PAYSTACK_SECRET_KEY | From the Paystack dashboard → Settings → API Keys. Use sk_test_… while testing. |
 | NEXT_PUBLIC_WHATSAPP_NUMBER | Nigerian WhatsApp number. Accepts `+2348012345678`, `08012345678`, or `8012345678`; leave empty or invalid to hide WhatsApp buttons. |
 | NEXT_PUBLIC_SITE_URL | Public site URL (used for the Paystack return link). |
@@ -35,7 +35,7 @@ npm run dev                 # http://localhost:3000 (admin: /b/admin)
 1. **Online:** cart → checkout form → POST /api/checkout saves a PENDING order (prices and delivery are recalculated on the
    server from the catalogue and configuration, never trusted from the browser) and starts a Paystack transaction → customer pays on
    Paystack → returns to /order/[reference], where payment is verified with Paystack and marked PAID.
-2. **Checkout retries:** each checkout uses a unique idempotency key. Repeating the same request returns its existing payment link; reusing the key with different order details is rejected. The key and payment URL are stored on the order.
+2. **Checkout abuse protection and retries:** the server applies a shared PostgreSQL-backed budget of 20 checkout attempts per trusted IP per 15 minutes. IPs are HMACed before storage. This IP throttle only activates after `TRUST_PROXY_IP_HEADERS=true` and trusted edge/origin configuration are verified. Each checkout uses a unique idempotency key. Repeating the same request returns its existing payment link; reusing the key with different order details is rejected. The key and payment URL are stored on the order.
 3. **Webhook (backup):** in the Paystack dashboard set the webhook URL to
    https://YOUR-DOMAIN/api/paystack/webhook. It verifies Paystack's signature and marks the order PAID,
    even if the customer closes the tab before returning.

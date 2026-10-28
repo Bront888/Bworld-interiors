@@ -9,14 +9,19 @@ const RETENTION_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Proxy IP headers are attacker-controlled unless the hosting edge is known to
- * overwrite them and direct origin access is blocked. Fail closed by default;
- * enable TRUST_PROXY_IP_HEADERS only after verifying that host-level contract.
+ * overwrite them and direct origin access is blocked. Return null rather than
+ * putting every visitor into one shared "unknown" bucket, which lets one visitor
+ * deny login to everyone else. Public deployment must enable this only after
+ * verifying the Cloudflare proxy contract and blocking direct-origin access.
  */
-export function getClientAddress(headers: Pick<Headers, "get">): string {
-  if (process.env.TRUST_PROXY_IP_HEADERS !== "true") return "unknown";
+export function getClientAddress(headers: Pick<Headers, "get">): string | null {
+  if (process.env.TRUST_PROXY_IP_HEADERS !== "true") return null;
 
-  const cloudflareIp = headers.get("cf-connecting-ip")?.trim();
-  if (cloudflareIp && isIP(cloudflareIp)) return cloudflareIp.toLowerCase();
+  const cloudflareHeader = headers.get("cf-connecting-ip");
+  if (cloudflareHeader !== null) {
+    const cloudflareIp = cloudflareHeader.trim();
+    return cloudflareIp && isIP(cloudflareIp) ? cloudflareIp.toLowerCase() : null;
+  }
 
   const realIp = headers.get("x-real-ip")?.trim();
   if (realIp && isIP(realIp)) return realIp.toLowerCase();
@@ -24,7 +29,7 @@ export function getClientAddress(headers: Pick<Headers, "get">): string {
   // Only trust the first address when the configured proxy guarantees that it
   // removes client-supplied X-Forwarded-For values before forwarding the request.
   const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded && isIP(forwarded) ? forwarded.toLowerCase() : "unknown";
+  return forwarded && isIP(forwarded) ? forwarded.toLowerCase() : null;
 }
 
 /** Keep raw IP addresses out of the rate-limit table. */
@@ -36,16 +41,21 @@ export function isAdminLoginAttemptAllowed(attempts: number): boolean {
   return Number.isSafeInteger(attempts) && attempts > 0 && attempts <= ADMIN_LOGIN_MAX_ATTEMPTS;
 }
 
-/** Atomically consume a shared Postgres-backed login attempt for this client IP. */
+/** Atomically consume a shared Postgres-backed login attempt for a trusted client IP. */
 export async function consumeAdminLoginAttempt(headers: Pick<Headers, "get">): Promise<boolean> {
+  const address = getClientAddress(headers);
+  // Account-level lockout remains active when no trustworthy client IP is available.
+  // Do not use a shared fallback bucket: that creates an easy site-wide denial of service.
+  if (!address) return true;
+
   const prisma = getDb();
-  const secret = process.env.RATE_LIMIT_SECRET ??
+  const secret = process.env.RATE_LIMIT_SECRET?.trim() ||
     (process.env.NODE_ENV === "production" ? undefined : process.env.DATABASE_URL);
   if (!secret) throw new Error("Admin login throttle is not configured.");
 
   const now = new Date();
   const windowStart = new Date(now.getTime() - ADMIN_LOGIN_WINDOW_MS);
-  const keyHash = hashClientAddress(getClientAddress(headers), secret);
+  const keyHash = hashClientAddress(address, secret);
   const rows = await prisma.$queryRaw<{ attempts: number }[]>`
     INSERT INTO "AdminLoginRateLimit" ("keyHash", "attempts", "windowStartedAt", "updatedAt")
     VALUES (${keyHash}, 1, ${now}, ${now})
@@ -62,7 +72,6 @@ export async function consumeAdminLoginAttempt(headers: Pick<Headers, "get">): P
     RETURNING "attempts"
   `;
 
-  // Keep only short-lived pseudonymous IP buckets.
   await prisma.$executeRaw`
     DELETE FROM "AdminLoginRateLimit"
     WHERE "updatedAt" < ${new Date(now.getTime() - RETENTION_MS)}

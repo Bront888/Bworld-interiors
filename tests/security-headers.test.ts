@@ -31,5 +31,6 @@ test("Next applies shared security headers across routes and keeps admin cache c
   const global = configured.find(({ source }) => source === "/:path*");
   const admin = configured.find(({ source }) => source === "/b/admin/:path*");
   assert.ok(global?.headers.some(({ key }) => key === "Content-Security-Policy-Report-Only"));
+  assert.equal(global?.headers.some(({ key }) => key === "Content-Security-Policy"), false);
   assert.ok(admin?.headers.some(({ key, value }) => key === "Cache-Control" && value === "no-store, max-age=0"));
 });

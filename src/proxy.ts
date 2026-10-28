@@ -4,7 +4,7 @@ import { CUSTOMER_AUTH_COOKIE, hasAdminCookie } from "@/lib/auth-cookie-names";
 import { getSecurityHeaders } from "@/lib/security-headers";
 import { supabaseAuthConfig } from "@/lib/supabase/env";
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const adminRoute = pathname.startsWith("/b/admin") || pathname.startsWith("/api/admin");
   let response = NextResponse.next({ request: req });

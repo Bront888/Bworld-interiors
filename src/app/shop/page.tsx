@@ -45,16 +45,35 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
       </div>
 
       {liveCategories.length > 0 && (
-        <div className="chips filter-row" role="navigation" aria-label="Categories">
-          <Link href="/shop" className={`chip ${!active ? "is-active" : ""}`}>
-            All
-          </Link>
-          {liveCategories.map((c) => (
-            <Link key={c.slug} href={`/shop?category=${c.slug}`} className={`chip ${active?.slug === c.slug ? "is-active" : ""}`}>
-              {c.name}
+        <>
+          <div className="chips filter-row desktop-category-filter" role="navigation" aria-label="Categories">
+            <Link href="/shop" className={`chip ${!active ? "is-active" : ""}`}>
+              All
             </Link>
-          ))}
-        </div>
+            {liveCategories.map((c) => (
+              <Link key={c.slug} href={`/shop?category=${c.slug}`} className={`chip ${active?.slug === c.slug ? "is-active" : ""}`}>
+                {c.name}
+              </Link>
+            ))}
+          </div>
+          <details key={active?.slug ?? "all"} className="mobile-category-filter">
+            <summary className="glass mobile-category-trigger">
+              <span>Category</span>
+              <span className="mobile-category-current">{active?.name ?? "All"}</span>
+              <span className="mobile-category-chevron" aria-hidden="true">⌄</span>
+            </summary>
+            <div className="chips mobile-category-options" role="navigation" aria-label="Category options">
+              <Link href="/shop" className={`chip ${!active ? "is-active" : ""}`}>
+                All
+              </Link>
+              {liveCategories.map((c) => (
+                <Link key={c.slug} href={`/shop?category=${c.slug}`} className={`chip ${active?.slug === c.slug ? "is-active" : ""}`}>
+                  {c.name}
+                </Link>
+              ))}
+            </div>
+          </details>
+        </>
       )}
 
       {list.length === 0 ? (
