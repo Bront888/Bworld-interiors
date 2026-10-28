@@ -565,3 +565,20 @@ Official implementation references reviewed: [Cloudflare OpenNext adapter](https
 3. Verify Cloudflare sanitizes `CF-Connecting-IP` and direct origin is unreachable before setting `TRUST_PROXY_IP_HEADERS=true`; use a dedicated high-entropy `RATE_LIMIT_SECRET`.
 4. Run a browser smoke test in the supported Cloudflare runtime, review CSP violation reports, and only then decide whether to enforce CSP.
 5. Keep the deployment-readiness gate closed until the Prisma Worker runtime, database-backed routes, payment integration, and recovery checks are verified. Do not merge to `main` without explicit owner authorization.
+### Hyperdrive binding update — 2026-10-23
+
+- The owner created a Cloudflare Hyperdrive configuration for the main Bworld Interiors Supabase PostgreSQL database. Configuration ID: `623d586f123b48f6bc74f6cf8ec65fd6`.
+- Updated `wrangler.jsonc` on the review branch `chore/cloudflare-hyperdrive-binding` so the `HYPERDRIVE` binding references this real configuration ID instead of the all-zero placeholder.
+- The local-only `localConnectionString` remains pointed at `127.0.0.1` / `bworld_preview`; it is for local preview only and is not the production database URL.
+- No schema changes, migrations, database queries, role changes, DNS changes, or Worker deployment were performed by this repository edit. Creating the Hyperdrive configuration stores the database connection settings in Cloudflare, but the application has not been deployed using the binding.
+- The Prisma WASM runtime failure affecting `/shop` remains unresolved. Do not treat this config edit as proof that database-backed routes work.
+- This change is isolated on `chore/cloudflare-hyperdrive-binding`; it has not been merged into `feat/storefront-development`. Review the diff and check Cloudflare build triggers before promoting it, because a commit to the configured build branch may initiate deployment automatically.
+
+
+### Wrangler runtime configuration alignment — 2026-10-24
+
+- Created branch `chore/runtime-wrangler-config` from `main`; no merge or deployment was performed.
+- Updated `wrangler.jsonc` to set `workers_dev: true`, matching the owner's currently working `workers.dev` URL, and added the known canonical runtime `NEXT_PUBLIC_SITE_URL=https://bworld-interiors.chinedumjideofor.workers.dev` plus `TRUST_PROXY_IP_HEADERS=false` under `vars`.
+- Never put `RATE_LIMIT_SECRET`, `PAYSTACK_SECRET_KEY`, database credentials, or other secrets in `wrangler.jsonc` or source control. Set secrets separately in the Cloudflare runtime environment or with `wrangler secret put <NAME>` for the correct Worker/environment. Confirm they exist in Production runtime settings after deployment.
+- Dashboard-only runtime values are not automatically captured by Git. Before promoting this branch, reconcile the non-secret runtime variables (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_WHATSAPP_NUMBER`, delivery values, and any other variables actually read by server code) with the intended `wrangler.jsonc` `vars` block. Use the exact non-secret values already configured; do not use placeholders, and keep build-time `NEXT_PUBLIC_*` values aligned with runtime values where the code reads them in both contexts.
+- No production secrets were read or written by this repository change; no database, schema, role, migration, or deployment actions were performed. Verify config and review the diff before any merge/deploy.

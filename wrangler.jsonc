@@ -4,7 +4,16 @@
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-10-23",
   "compatibility_flags": ["nodejs_compat"],
-  "workers_dev": false,
+  "workers_dev": true,
+  "vars": {
+    "NEXT_PUBLIC_SITE_URL": "https://bworld-interiors.chinedumjideofor.workers.dev",
+    "NEXT_PUBLIC_SUPABASE_URL": "https://ylovovgazmdeltaotabu.supabase.co",
+    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_K3zlLktJP75F0p-9VbJckA_QtwFnJy3",
+    "NEXT_PUBLIC_WHATSAPP_NUMBER": "2349015783830",
+    "NEXT_PUBLIC_DELIVERY_FEE": "3000",
+    "NEXT_PUBLIC_DELIVERY_OVER": "60000",
+    "TRUST_PROXY_IP_HEADERS": "false"
+  },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
@@ -18,7 +27,7 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "00000000000000000000000000000000",
+      "id": "623d586f123b48f6bc74f6cf8ec65fd6",
       "localConnectionString": "postgresql://bworld_preview:bworld_preview@127.0.0.1:5432/bworld_preview"
     }
   ]
