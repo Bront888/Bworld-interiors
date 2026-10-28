@@ -380,6 +380,14 @@ Tasks:
 
 **Exit gate:** Agreed checks pass, critical/high-severity issues are resolved, and end-to-end customer/admin scenarios are documented.
 
+### Phase 10 continuation — 2026-10-28
+
+- Updated the pinned OpenNext Cloudflare adapter to 1.20.9 and Wrangler to 4.154.0; the lockfile resolves Next.js 16.4.3. `npm audit` reports 0 vulnerabilities. No force upgrade was used.
+- Migrated `src/middleware.ts` to `src/proxy.ts` and renamed the exported function to `proxy`, following the Next.js 16 convention. This removes the deprecation warning seen in the initial build; route matching and request handling logic were preserved.
+- Verification on this branch: `npm test` passed 39/39; `npm run test:payment` passed 7/7; `npm run typecheck`, `npx prisma validate`, `npm audit`, `git diff --check`, and `npm run build` passed. The successful build used Next.js 16.4.3 and generated the storefront, account, checkout, admin, order, and store-information routes. Node emitted a non-failing module-type warning during the focused payment test.
+- No lint script is configured. There is no checked-in `prisma/migrations` history; schema validation passed, but a production migration/deployment was not attempted. Environment variable names were inspected without printing values; `.env` is ignored and the tracked environment example files contain placeholders. This was not a full historical-secret scan.
+- **Phase 10 remains IN PROGRESS.** Desktop/mobile and accessibility review, customer/admin end-to-end scenarios, Paystack success/failure verification, database/deployment evidence, and a full secret-history scan remain outstanding. No production deployment or payment was performed. Phase 9 and Phases 5A/6 remain open under their existing exit gates.
+
 ## Phase 11 — Deployment and launch readiness
 
 **Purpose:** Release safely without exposing unfinished or insecure functionality.
