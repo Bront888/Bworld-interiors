@@ -4,9 +4,19 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 const BASE = "https://api.paystack.co";
 
 function secret(): string {
-  const key = process.env.PAYSTACK_SECRET_KEY;
+  // Trim: a key pasted into the Cloudflare dashboard with a trailing space or newline is rejected by Paystack.
+  const key = process.env.PAYSTACK_SECRET_KEY?.trim();
   if (!key) throw new Error("PAYSTACK_SECRET_KEY is not set");
   return key;
+}
+
+/** Non-secret description of the configured key, safe for logs. */
+export function paystackKeyKind(): "missing" | "test" | "live" | "unexpected-format" {
+  const key = process.env.PAYSTACK_SECRET_KEY?.trim();
+  if (!key) return "missing";
+  if (key.startsWith("sk_test_")) return "test";
+  if (key.startsWith("sk_live_")) return "live";
+  return "unexpected-format";
 }
 
 type InitResponse = {
@@ -110,9 +120,9 @@ export async function initializeTransaction(args: {
     }),
     cache: "no-store",
   });
-  const json = (await res.json()) as InitResponse;
+  const json = (await res.json().catch(() => ({ status: false, message: "non-JSON response" }))) as InitResponse;
   if (!res.ok || !json.status || !json.data) {
-    throw new Error(json.message || "Paystack initialize failed");
+    throw new Error(`Paystack initialize failed (HTTP ${res.status}): ${json.message || "no message"}`);
   }
   return json.data;
 }
