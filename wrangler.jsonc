@@ -10,8 +10,9 @@
     "NEXT_PUBLIC_SUPABASE_URL": "https://ylovovgazmdeltaotabu.supabase.co",
     "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_K3zlLktJP75F0p-9VbJckA_QtwFnJy3",
     "NEXT_PUBLIC_WHATSAPP_NUMBER": "2349015783830",
-    "NEXT_PUBLIC_DELIVERY_FEE": "3000",
-    "NEXT_PUBLIC_DELIVERY_OVER": "60000",
+    // Delivery fee and free-delivery threshold live in src/lib/config.ts. Do not set
+    // NEXT_PUBLIC_DELIVERY_* here: runtime vars reach the server but not the browser
+    // bundle, so the cart would show a different total than Paystack charges.
     "TRUST_PROXY_IP_HEADERS": "false"
   },
   "assets": {

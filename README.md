@@ -27,8 +27,8 @@ npm run dev                 # http://localhost:3000 (admin: /b/admin)
 | PAYSTACK_SECRET_KEY | From the Paystack dashboard → Settings → API Keys. Use sk_test_… while testing. |
 | NEXT_PUBLIC_WHATSAPP_NUMBER | Nigerian WhatsApp number. Accepts `+2348012345678`, `08012345678`, or `8012345678`; leave empty or invalid to hide WhatsApp buttons. |
 | NEXT_PUBLIC_SITE_URL | Public site URL (used for the Paystack return link). |
-| NEXT_PUBLIC_DELIVERY_FEE | Configurable flat delivery fee in Naira; current default is a placeholder of 3500. |
-| NEXT_PUBLIC_FREE_DELIVERY_OVER | Configurable free-delivery subtotal in Naira; current default is a placeholder of 75000. Set to 0 to disable. |
+| NEXT_PUBLIC_DELIVERY_FEE | Optional **build-time** override of the flat delivery fee. Confirmed policy (₦3,000) is the default in `src/lib/config.ts`; normally leave unset. |
+| NEXT_PUBLIC_FREE_DELIVERY_OVER | Optional **build-time** override of the free-delivery subtotal (₦60,000 by default; 0 disables). Normally leave unset. |
 
 ## How ordering works
 
@@ -53,8 +53,9 @@ Upload real product photography from the dashboard. No product photo assets are 
 
 Use prisma db push only against a development database. Production schema changes need a reviewed migration. Before deployment, verify Supabase Data API grants and RLS so admin/session/order tables cannot be queried directly.
 
-Delivery fee and free-delivery threshold are configurable through the environment variables above. The current default values
-remain placeholders until the business owner confirms them.
+Delivery policy was confirmed on 2026-11-06: a flat ₦3,000 fee, free at or above a ₦60,000 subtotal. Change it in
+`src/lib/config.ts` (one source of truth for the cart display and the server charge). Do not set the delivery variables as
+Cloudflare **runtime** variables: they would change the amount charged but not the total the browser displays.
 
 ## Going live checklist
 
