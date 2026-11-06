@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { getDb } from "@/lib/db";
-import { initializeTransaction, syncPaystackCustomer } from "@/lib/paystack";
+import { initializeTransaction, paystackKeyKind, syncPaystackCustomer } from "@/lib/paystack";
 import { markOrderFailed, type OrderItem } from "@/lib/orders";
 import { getActiveProductsBySlug } from "@/lib/catalogue";
 import { isValidColor, unitPriceFor } from "@/lib/products";
@@ -240,8 +240,12 @@ export async function POST(req: Request) {
     });
     await prisma.order.update({ where: { reference }, data: { authorizationUrl: tx.authorization_url } });
     return NextResponse.json({ authorizationUrl: tx.authorization_url, reference });
-  } catch {
-    console.error("[checkout] payment initialization failed");
+  } catch (err) {
+    // Paystack's reason and the key type only; never the key itself or customer details.
+    console.error("[checkout] payment initialization failed", {
+      reason: err instanceof Error ? err.message : String(err),
+      keyKind: paystackKeyKind(),
+    });
     try {
       await markOrderFailed(reference);
     } catch {
