@@ -3,6 +3,9 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { consumeCustomerAuthAttempt } from "@/lib/customer-auth-rate-limit";
+import { CUSTOMER_ACTIVITY_COOKIE, customerActivityCookie } from "@/lib/customer-activity";
+import { safeCustomerDestination } from "@/lib/customer-auth-utils";
+import { validateOptionalAddress } from "@/lib/customer-profile";
 import { passwordProblem, PASSWORD_MAX } from "@/lib/password";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseAuthConfigured, siteOrigin } from "@/lib/supabase/env";
@@ -21,8 +24,15 @@ function validEmail(email: string) {
   return email.length <= 200 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
+/** Start the 24-hour inactivity clock for a session that was just created. */
+async function startActivityClock() {
+  const { name, value, options } = customerActivityCookie(Date.now());
+  (await cookies()).set(name, value, options);
+}
+
 export async function customerSignInAction(_previous: CustomerAuthState, formData: FormData): Promise<CustomerAuthState> {
   let signedIn = false;
+  const destination = safeCustomerDestination(String(formData.get("next") ?? ""));
   try {
     if (!isSupabaseAuthConfigured()) return TEMPORARY;
     if (!(await consumeCustomerAuthAttempt(await headers(), "login"))) return { error: "Too many attempts. Please wait before trying again." };
@@ -37,12 +47,13 @@ export async function customerSignInAction(_previous: CustomerAuthState, formDat
       if (data.session) await supabase.auth.signOut({ scope: "local" });
       return SIGN_IN_FAILED;
     }
+    await startActivityClock();
     signedIn = true;
   } catch (error) {
     console.error("[customer-auth] sign-in unavailable", diagnostic(error));
     return TEMPORARY;
   }
-  if (signedIn) redirect("/account");
+  if (signedIn) redirect(destination);
   return SIGN_IN_FAILED;
 }
 
@@ -56,17 +67,24 @@ export async function customerRegisterAction(_previous: CustomerAuthState, formD
     const email = String(formData.get("email") ?? "").trim().toLowerCase();
     const phone = String(formData.get("phone") ?? "").trim();
     const password = String(formData.get("password") ?? "");
+    const address = String(formData.get("address") ?? "").trim();
+    const city = String(formData.get("city") ?? "").trim();
+    const state = String(formData.get("state") ?? "").trim();
+    const destination = safeCustomerDestination(String(formData.get("next") ?? ""));
     if (name.length < 2 || name.length > 100 || !validEmail(email) || !/^\d{11}$/.test(phone) || password.length > PASSWORD_MAX || passwordProblem(password, email)) {
       return { error: "Check your name, email, phone number, and password requirements, then try again." };
     }
+    const addressProblem = validateOptionalAddress({ address, city, state });
+    if (addressProblem) return { error: addressProblem };
 
     const supabase = await createClient();
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: { full_name: name, phone },
-        emailRedirectTo: `${siteOrigin()}/auth/callback?next=/account`,
+        // Optional address fields are stored only when filled, to pre-fill checkout.
+        data: { full_name: name, phone, ...(address && { address }), ...(city && { city }), ...(state && { state }) },
+        emailRedirectTo: `${siteOrigin()}/auth/callback?next=${encodeURIComponent(destination)}`,
       },
     });
     if (error) {
@@ -135,8 +153,9 @@ export async function customerSignOutAction() {
       const supabase = await createClient();
       await supabase.auth.signOut({ scope: "local" });
     }
+    (await cookies()).delete(CUSTOMER_ACTIVITY_COOKIE);
   } catch (error) {
     console.error("[customer-auth] sign-out unavailable", diagnostic(error));
   }
-  redirect("/");
+  redirect("/shop");
 }

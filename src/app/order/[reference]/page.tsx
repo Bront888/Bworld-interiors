@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getDb } from "@/lib/db";
 import { verifyTransaction } from "@/lib/paystack";
@@ -8,6 +8,8 @@ import { markOrderFailed, markOrderPaid, type OrderItem } from "@/lib/orders";
 import ClearCartOnPaid from "@/components/ClearCartOnPaid";
 import { naira } from "@/lib/config";
 import { whatsappEnabled, whatsappLink } from "@/lib/whatsapp";
+import { getCustomer } from "@/lib/customer-auth";
+import { normaliseReference } from "@/lib/order-reference";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Your order", robots: { index: false } };
@@ -16,9 +18,16 @@ type Params = Promise<{ reference: string }>;
 
 export default async function OrderPage({ params }: { params: Params }) {
   const prisma = getDb();
-  const { reference } = await params;
+  const reference = normaliseReference(decodeURIComponent((await params).reference));
+  if (reference.length > 80) notFound();
+
+  // References are short and readable, so they are not secrets: the server checks that the
+  // signed-in customer owns the order. Anyone else gets "not found", which reveals nothing
+  // about whether the reference exists. Staff view orders in the admin dashboard.
+  const customer = await getCustomer();
+  if (!customer) redirect(`/account/login?next=${encodeURIComponent(`/order/${reference}`)}`);
   let order = await prisma.order.findUnique({ where: { reference } });
-  if (!order) notFound();
+  if (!order || order.customerId !== customer.id) notFound();
 
   // A browser redirect is only a prompt to verify. Match all provider fields before
   // changing the order state; mismatches remain pending for later reconciliation.
