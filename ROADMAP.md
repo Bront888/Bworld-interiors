@@ -618,3 +618,12 @@ Owner decisions (2026-11-10): every order must be personalised and traceable, so
   - The account page lists only the customer's own orders.
   - Signed webhook on a short reference → PAID; admin orders page and fulfilment update work.
 - Paystack is unreachable from the sandbox, so live payment needs the owner's test checkout on the deployed site.
+
+### Pending order page updates itself — 2026-11-10
+
+- **Owner requirement:** the "Awaiting payment confirmation" page must switch to "Payment received" without the customer reloading it.
+- **Change:** `src/components/PaymentStatusRefresher.tsx` is rendered only while the order is PENDING. It re-runs the order page on the server with `router.refresh()`. That re-verifies the payment with Paystack and re-reads the order, without a full page reload.
+- **Schedule** (`src/lib/payment-polling.ts`): every 10 s for the first minute, every 30 s until 5 minutes, then every 10 minutes (the owner's interval) for as long as the page is open. A hidden tab waits and checks as soon as it becomes visible again. When the status becomes PAID or FAILED, the server renders the page without the refresher, so checking stops. The pending copy now says the page checks automatically and shows the last check time.
+- **Verification:**
+  - `npx tsc --noEmit` passed; `npm test` 62/62 (new `tests/payment-polling.test.ts`); `npm run test:payment` 7/7; OpenNext build passed.
+  - In real headless Chrome against the local Worker: a pending order showed "Awaiting payment confirmation" with the auto-check note. A signed Paystack webhook then marked it PAID with no customer action. At 12.3 s the open page showed "Payment received" with no reload (one page load in total), the auto-check note was gone, and the database status was PAID.
