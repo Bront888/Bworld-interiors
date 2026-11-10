@@ -6,6 +6,7 @@ import { verifyTransaction } from "@/lib/paystack";
 import { isFailedPaystackPayment, isSuccessfulPaystackPayment } from "@/lib/payment-integrity";
 import { markOrderFailed, markOrderPaid, type OrderItem } from "@/lib/orders";
 import ClearCartOnPaid from "@/components/ClearCartOnPaid";
+import PaymentStatusRefresher from "@/components/PaymentStatusRefresher";
 import { naira } from "@/lib/config";
 import { whatsappEnabled, whatsappLink } from "@/lib/whatsapp";
 import { getCustomer } from "@/lib/customer-auth";
@@ -65,8 +66,9 @@ export default async function OrderPage({ params }: { params: Params }) {
             ? "Your order is confirmed. We'll contact you shortly to arrange delivery."
             : failed
               ? "No money was taken for this order. You can try again from your cart."
-              : "We haven't received confirmation yet. Refresh in a moment; if you were charged, message us with your reference."}
+              : "We haven't received confirmation from Paystack yet. If you were charged and this doesn't update within a few minutes, message us with your reference."}
         </p>
+        {!paid && !failed && <PaymentStatusRefresher />}
         <p className="muted small">
           Reference: <b>{order.reference}</b>
         </p>
