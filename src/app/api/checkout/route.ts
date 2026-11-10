@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { randomBytes } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { getDb } from "@/lib/db";
 import { initializeTransaction, paystackKeyKind, syncPaystackCustomer } from "@/lib/paystack";
 import { markOrderFailed, type OrderItem } from "@/lib/orders";
+import { newOrderReference } from "@/lib/order-reference";
 import { getActiveProductsBySlug } from "@/lib/catalogue";
 import { isValidColor, unitPriceFor } from "@/lib/products";
 import { deliveryFor, NIGERIAN_STATES } from "@/lib/config";
@@ -40,13 +40,14 @@ function sameItems(saved: Prisma.JsonValue, requested: WantedItem[]) {
 
 function sameRequest(
   order: {
-    customerName: string; email: string; phone: string; address: string;
+    customerId: string | null; customerName: string; email: string; phone: string; address: string;
     city: string; state: string; note: string | null; items: Prisma.JsonValue;
   },
   customer: CheckoutCustomer,
   items: WantedItem[],
+  ownerId: string,
 ) {
-  return order.customerName === customer.name && order.email === customer.email &&
+  return order.customerId === ownerId && order.customerName === customer.name && order.email === customer.email &&
     order.phone === customer.phone && order.address === customer.address &&
     order.city === customer.city && order.state === customer.state &&
     order.note === customer.note && sameItems(order.items, items);
@@ -73,6 +74,13 @@ export async function POST(req: Request) {
   } catch {
     console.error("[checkout] rate limiter unavailable");
     return bad("Checkout is temporarily unavailable. Please try again shortly.", 503, "rate_limit_unavailable");
+  }
+
+  // Every order must belong to a signed-in, email-verified customer (owner requirement,
+  // 2026-11-06). Checked before reading the body, so anonymous requests do no work.
+  const customerAccount = await getCustomer();
+  if (!customerAccount) {
+    return bad("Please sign in or create an account to place your order.", 401, "sign_in_required");
   }
 
   let body: unknown;
@@ -150,7 +158,7 @@ export async function POST(req: Request) {
   try {
     const existing = await prisma.order.findUnique({ where: { checkoutIdempotencyKey: idempotencyKey } });
     if (existing) {
-      return existingOrderResponse(existing, sameRequest(existing, customer, wanted));
+      return existingOrderResponse(existing, sameRequest(existing, customer, wanted, customerAccount.id));
     }
   } catch (err) {
     console.error("[checkout] could not check request key", err);
@@ -180,53 +188,35 @@ export async function POST(req: Request) {
   const deliveryFee = deliveryFor(subtotal);
   const total = subtotal + deliveryFee;
 
-  const customerAccount = await getCustomer();
-  const reference = "BW-" + Date.now().toString(36).toUpperCase() + "-" +
-    randomBytes(16).toString("hex").toUpperCase();
-  let order;
-  try {
-    order = await prisma.order.create({
-      data: {
-        reference, checkoutIdempotencyKey: idempotencyKey,
-        customerName: customer.name, email: customer.email, phone: customer.phone,
-        address: customer.address, city: customer.city, state: customer.state,
-        note: customer.note, items: items as unknown as Prisma.InputJsonValue,
-        subtotal, deliveryFee, total,
-      },
-    });
-  } catch (error) {
-    if (isRecord(error) && error.code === "P2002") {
-      const duplicate = await prisma.order.findUnique({ where: { checkoutIdempotencyKey: idempotencyKey } });
-      if (duplicate) return existingOrderResponse(duplicate, sameRequest(duplicate, customer, wanted));
+  // Short references (e.g. BW-7K3QX9) can occasionally collide; retry with a fresh one.
+  // A unique-constraint error is a replay only when an order already holds this request key.
+  let reference = "";
+  for (let attempt = 1; ; attempt++) {
+    reference = newOrderReference();
+    try {
+      await prisma.order.create({
+        data: {
+          reference, checkoutIdempotencyKey: idempotencyKey,
+          // Owner is written in the same insert, so no order can exist without its account.
+          customerId: customerAccount.id,
+          customerName: customer.name, email: customer.email, phone: customer.phone,
+          address: customer.address, city: customer.city, state: customer.state,
+          note: customer.note, items: items as unknown as Prisma.InputJsonValue,
+          subtotal, deliveryFee, total,
+        },
+      });
+      break;
+    } catch (error) {
+      if (isRecord(error) && error.code === "P2002") {
+        const duplicate = await prisma.order.findUnique({ where: { checkoutIdempotencyKey: idempotencyKey } });
+        if (duplicate) return existingOrderResponse(duplicate, sameRequest(duplicate, customer, wanted, customerAccount.id));
+        if (attempt < 5) continue;
+      }
+      console.error("[checkout] order persistence failed");
+      return bad("We couldn't save your order. Please try again shortly.", 500);
     }
-    console.error("[checkout] order persistence failed");
-    return bad("We couldn't save your order. Please try again shortly.", 500);
   }
 
-  if (customerAccount) {
-    try {
-      const linked = await prisma.$executeRawUnsafe(
-        'UPDATE "Order" SET "customerId" = $1 WHERE "reference" = $2',
-        customerAccount.id,
-        reference,
-      );
-      if (linked !== 1) throw new Error("Order ownership could not be linked.");
-    } catch {
-      console.error("[checkout] could not associate authenticated order");
-      let markedFailed = false;
-      try {
-        await markOrderFailed(reference);
-        markedFailed = true;
-      } catch {
-        console.error("[checkout] could not mark unlinked order failed");
-      }
-      return bad(
-        "We couldn't securely link your order to your account. Please try again.",
-        500,
-        markedFailed ? "attempt_failed" : "processing",
-      );
-    }
-  }
   try {
     const origin = process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin;
     try {

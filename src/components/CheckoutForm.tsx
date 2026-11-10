@@ -4,8 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useCart } from "./CartProvider";
 import { deliveryFor, naira, NIGERIAN_STATES } from "@/lib/config";
+import type { CustomerProfile } from "@/lib/customer-profile";
 
-export default function CheckoutForm() {
+/** Details from the customer's sign-up, used as editable starting values. */
+export type CheckoutPrefill = CustomerProfile & { email: string };
+
+export default function CheckoutForm({ prefill }: { prefill: CheckoutPrefill }) {
   const { lines, ready, subtotal, refresh, removedNames, verified } = useCart();
   const [submitting, setSubmitting] = useState(false);
   const idempotencyKey = useRef<string | null>(null);
@@ -48,6 +52,11 @@ export default function CheckoutForm() {
         }),
       });
       const data = (await res.json()) as { authorizationUrl?: string; error?: string; code?: string };
+      if (res.status === 401 && data.code === "sign_in_required") {
+        // Session ended (for example after 24 hours of inactivity). The cart stays saved.
+        window.location.href = "/account/login?expired=1&next=/checkout";
+        return;
+      }
       if (!res.ok || !data.authorizationUrl) {
         if (data.code === "attempt_failed" || data.code === "idempotency_key_reused" || data.code === "payment_initialization_failed") {
           idempotencyKey.current = null;
@@ -78,6 +87,7 @@ export default function CheckoutForm() {
     <div className="cart-layout">
       <form className="glass panel form" onSubmit={onSubmit}>
         <h2 className="summary-title">Delivery details</h2>
+        <p className="muted small">We've filled in what you gave us when you signed up. Change anything you need for this order.</p>
 
         {removedNames.length > 0 && (
           <p className="notice" role="status">
@@ -88,33 +98,33 @@ export default function CheckoutForm() {
 
         <label className="field">
           <span>Full name</span>
-          <input name="name" required autoComplete="name" minLength={2} maxLength={100} />
+          <input name="name" required autoComplete="name" minLength={2} maxLength={100} defaultValue={prefill.name} />
         </label>
 
         <div className="field-row">
           <label className="field">
             <span>Email</span>
-            <input name="email" type="email" required autoComplete="email" maxLength={120} />
+            <input name="email" type="email" required autoComplete="email" maxLength={120} defaultValue={prefill.email} />
           </label>
           <label className="field">
             <span>Phone (WhatsApp preferred)</span>
-            <input name="phone" type="tel" required autoComplete="tel" minLength={7} maxLength={20} placeholder="0801 234 5678" />
+            <input name="phone" type="tel" required autoComplete="tel" minLength={7} maxLength={20} placeholder="0801 234 5678" defaultValue={prefill.phone} />
           </label>
         </div>
 
         <label className="field">
           <span>Delivery address</span>
-          <input name="address" required autoComplete="street-address" minLength={5} maxLength={200} />
+          <input name="address" required autoComplete="street-address" minLength={5} maxLength={200} defaultValue={prefill.address} />
         </label>
 
         <div className="field-row">
           <label className="field">
             <span>City / Area</span>
-            <input name="city" required autoComplete="address-level2" maxLength={80} />
+            <input name="city" required autoComplete="address-level2" maxLength={80} defaultValue={prefill.city} />
           </label>
           <label className="field">
             <span>State</span>
-            <select name="state" required defaultValue="">
+            <select name="state" required defaultValue={prefill.state}>
               <option value="" disabled>
                 Select state
               </option>

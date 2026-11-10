@@ -590,3 +590,31 @@ Official implementation references reviewed: [Cloudflare OpenNext adapter](https
 - **Guard:** `tests/delivery.test.ts` covers the confirmed values, the ₦59,999 / ₦60,000 boundary, malformed overrides, and fails if `wrangler.jsonc` reintroduces `NEXT_PUBLIC_DELIVERY_*` runtime vars.
 - **Verification:** `npx tsc --noEmit` passed; `npm test` 44/44; `npm run test:payment` 7/7; `git diff --check` passed. OpenNext build passed. The built browser chunk contains the 3000 / 60000 defaults. In a local `wrangler dev` Worker against a disposable PostgreSQL database, a ₦58,000 cart stored delivery ₦3,000 and a ₦72,000 cart stored delivery ₦0. Paystack is unreachable from that sandbox, so those orders were correctly marked FAILED; no payment was attempted.
 - **Not yet in production:** production builds from `main` only (Workers Builds → Production branch `main`, confirmed by the owner's dashboard screenshot). This change is on `feat/storefront-development` and reaches production only after an owner-approved merge. After deploy, the two runtime delivery variables shown in the Cloudflare dashboard disappear because `wrangler deploy` replaces plaintext runtime vars with `wrangler.jsonc`. Remove any local `.env` delivery values copied from the old example (3500 / 75000), or local dev will show the old policy.
+
+### Accounts required for every order, 24-hour inactivity sign-out, short order references — 2026-11-10
+
+Owner decisions (2026-11-10): every order must be personalised and traceable, so **guest checkout is removed**: customers must sign in or create an account (email-verified) to check out. Visitors land on the shop. Customers are signed out after 24 hours of inactivity. Sign-up gains optional address, city and state fields that pre-fill checkout (editable, filled only from the customer's own sign-up data). Order references are short for easy reading out on WhatsApp/phone. Nothing price- or secret-related is trusted from the browser.
+
+- **Homepage:** `/` redirects to `/shop` (previously `/account/register`).
+- **Sign-in required:** `/checkout` redirects signed-out visitors to `/account/login?next=/checkout`; `/api/checkout` returns 401 `sign_in_required` before reading the request. The cart is kept in the browser, so it survives sign-in and email confirmation on the same device. Login and register carry a safe `next` destination (`/account*`, `/checkout`, `/order/<reference>` only).
+- **Ownership:** the order's `customerId` is written in the same insert that creates it (replacing the separate follow-up `UPDATE`). Idempotent replays must come from the same account (`sameRequest` checks `customerId`). The order page shows an order only to the customer who placed it; anyone else gets 404, and signed-out visitors are sent to sign in. Staff still see all orders in the admin dashboard. **Existing guest orders** (no `customerId`) are no longer viewable from their order link by customers; admins still see them.
+- **Short references:** `BW-` + 6 characters from a 31-character alphabet without 0/O/1/I/L (≈887 million combinations, e.g. `BW-F3AKBF`), generated with `crypto.randomInt`. The database unique index on `Order.reference` enforces uniqueness; checkout retries up to 5 times on a collision. Typed references are case- and space-insensitive. Older long references keep working.
+- **24-hour inactivity:** `src/lib/customer-activity.ts`. The proxy now runs on every page and API (except static files, product images and the Paystack webhook) and refreshes an httpOnly `bworld-customer-active` cookie (Max-Age 24 h) for signed-in customers. A customer session without a valid, recent activity cookie is revoked with Supabase (`signOut` local scope), its cookies are cleared, and account/checkout pages redirect to `/account/login?expired=1`. Sign-in and email-link sessions start the clock. Guests skip the Supabase call entirely. Existing sessions from before this change are signed out once. Admin sessions are unchanged (7 days absolute).
+- **Sign-up profile:** optional address (5–200 chars), city (≤80) and state (from the Nigerian states list) are validated server-side and stored in Supabase user metadata only when filled. `profileFromMetadata` re-validates everything it reads; checkout pre-fills editable fields and the server re-validates the submitted order as before.
+- **Server-side authority (unchanged, now covered by tests):** the browser sends only slug/size/colour/quantity; unit prices come from the database catalogue, delivery from `src/lib/config.ts`, and totals are computed on the server. A tampered request claiming ₦1 items and ₦0 delivery was stored and charged at the real ₦58,000 + ₦3,000. A scan of the built browser assets found no secret keys, secret variable names or database URLs.
+
+**Verification (2026-11-10):**
+- `npx tsc --noEmit` passed.
+- `npm test`: 58/58, including the new `tests/accounts-and-orders.test.ts`.
+- `npm run test:payment`: 7/7.
+- OpenNext build passed.
+- Local `wrangler dev` Worker against disposable PostgreSQL and a stand-in Supabase Auth server (real Supabase is unreachable from the sandbox):
+  - `/` → `/shop`.
+  - Signed-out `/checkout` → login with `next`; signed-out `/api/checkout` → 401.
+  - Session with no activity cookie, or one idle 25 h → revoked at Supabase, cookies cleared, redirect to `/account/login?expired=1&next=/checkout`.
+  - Active session → 200, with the activity cookie refreshed (HttpOnly, Max-Age 86400).
+  - Pre-fill carried the sign-up name, email, phone, address, city and state. A customer who skipped the address got blank address fields.
+  - The order stored the owner and a short reference; another account got 404 on it and 409 when replaying its request key.
+  - The account page lists only the customer's own orders.
+  - Signed webhook on a short reference → PAID; admin orders page and fulfilment update work.
+- Paystack is unreachable from the sandbox, so live payment needs the owner's test checkout on the deployed site.
