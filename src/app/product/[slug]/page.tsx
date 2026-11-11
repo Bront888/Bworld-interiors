@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import ProductPurchase from "@/components/ProductPurchase";
 import ProductCard from "@/components/ProductCard";
+import InterestTracker from "@/components/InterestTracker";
 import { getCategory } from "@/lib/products";
 import { getActiveProduct, relatedProducts } from "@/lib/catalogue";
 
@@ -35,6 +36,7 @@ export default async function ProductPage({ params }: { params: Params }) {
         <span aria-current="page">{product.name}</span>
       </nav>
 
+      <InterestTracker slug={product.slug} category={product.category} />
       <ProductPurchase product={product} />
 
       {related.length > 0 && (

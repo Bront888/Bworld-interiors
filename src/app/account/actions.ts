@@ -69,12 +69,13 @@ export async function customerRegisterAction(_previous: CustomerAuthState, formD
     const password = String(formData.get("password") ?? "");
     const address = String(formData.get("address") ?? "").trim();
     const city = String(formData.get("city") ?? "").trim();
+    const town = String(formData.get("town") ?? "").trim();
     const state = String(formData.get("state") ?? "").trim();
     const destination = safeCustomerDestination(String(formData.get("next") ?? ""));
     if (name.length < 2 || name.length > 100 || !validEmail(email) || !/^\d{11}$/.test(phone) || password.length > PASSWORD_MAX || passwordProblem(password, email)) {
       return { error: "Check your name, email, phone number, and password requirements, then try again." };
     }
-    const addressProblem = validateOptionalAddress({ address, city, state });
+    const addressProblem = validateOptionalAddress({ address, city, town, state });
     if (addressProblem) return { error: addressProblem };
 
     const supabase = await createClient();
@@ -83,7 +84,7 @@ export async function customerRegisterAction(_previous: CustomerAuthState, formD
       password,
       options: {
         // Optional address fields are stored only when filled, to pre-fill checkout.
-        data: { full_name: name, phone, ...(address && { address }), ...(city && { city }), ...(state && { state }) },
+        data: { full_name: name, phone, ...(address && { address }), ...(city && { city }), ...(town && { town }), ...(state && { state }) },
         emailRedirectTo: `${siteOrigin()}/auth/callback?next=${encodeURIComponent(destination)}`,
       },
     });

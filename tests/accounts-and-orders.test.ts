@@ -45,14 +45,16 @@ test("the activity cookie is httpOnly and expires after 24 hours", () => {
 
 test("checkout pre-fill reads only valid sign-up details", () => {
   const profile = profileFromMetadata({
-    full_name: " Ada Obi ", phone: "08012345678", address: "12 Allen Avenue", city: "Ikeja", state: "Lagos",
+    full_name: " Ada Obi ", phone: "08012345678", address: "12 Allen Avenue", city: "Allen", town: "Ikeja", state: "Lagos",
     role: "admin", price: 1,
   });
-  assert.deepEqual(profile, { name: "Ada Obi", phone: "08012345678", address: "12 Allen Avenue", city: "Ikeja", state: "Lagos" });
+  assert.deepEqual(profile, { name: "Ada Obi", phone: "08012345678", address: "12 Allen Avenue", city: "Allen", town: "Ikeja", state: "Lagos" });
+  // A town that does not belong to the saved state is dropped rather than pre-filled.
+  assert.equal(profileFromMetadata({ state: "Rivers", town: "Ikeja" }).town, "");
 });
 
 test("missing or tampered sign-up details pre-fill as blank, never as bad data", () => {
-  assert.deepEqual(profileFromMetadata(null), { name: "", phone: "", address: "", city: "", state: "" });
+  assert.deepEqual(profileFromMetadata(null), { name: "", phone: "", address: "", city: "", town: "", state: "" });
   const tampered = profileFromMetadata({ full_name: 42, address: "x".repeat(500), state: "Atlantis" });
   assert.equal(tampered.name, "");
   assert.equal(tampered.address, "");
@@ -60,10 +62,11 @@ test("missing or tampered sign-up details pre-fill as blank, never as bad data",
 });
 
 test("the sign-up address fields are optional but validated when filled", () => {
-  assert.equal(validateOptionalAddress({ address: "", city: "", state: "" }), null);
-  assert.equal(validateOptionalAddress({ address: "12 Allen Avenue", city: "Ikeja", state: "Lagos" }), null);
-  assert.notEqual(validateOptionalAddress({ address: "abc", city: "", state: "" }), null);
-  assert.notEqual(validateOptionalAddress({ address: "", city: "", state: "Atlantis" }), null);
+  assert.equal(validateOptionalAddress({ address: "", city: "", town: "", state: "" }), null);
+  assert.equal(validateOptionalAddress({ address: "12 Allen Avenue", city: "Allen", town: "Ikeja", state: "Lagos" }), null);
+  assert.notEqual(validateOptionalAddress({ address: "abc", city: "", town: "", state: "" }), null);
+  assert.notEqual(validateOptionalAddress({ address: "", city: "", town: "", state: "Atlantis" }), null);
+  assert.notEqual(validateOptionalAddress({ address: "", city: "", town: "Ikeja", state: "Rivers" }), null);
 });
 
 // ---- Short order references ----

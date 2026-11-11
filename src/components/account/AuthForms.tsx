@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { NIGERIAN_STATES } from "@/lib/config";
+import StateTownFields from "@/components/StateTownFields";
 import {
   customerRecoveryAction,
   customerRegisterAction,
@@ -76,7 +76,9 @@ export function CustomerRegisterForm({ configured, next }: { configured: boolean
   return <form action={action} className="form">
     <p className="eyebrow">A more personal shopping experience</p>
     <h1 className="display">Create your account</h1>
-    <p className="muted">An account is needed to place an order. Every order is saved to your account, so you can track it any time.</p>
+    <p className="muted">{next === "/checkout"
+      ? "Take a breath, you're almost there. Let's have your choices tailored to you: with an account we remember your delivery details, show you pieces you'll love, and keep every order easy to track. Your cart is saved and waiting."
+      : "An account is needed to place an order. Every order is saved to your account, so you can track it any time."}</p>
     {!configured && <p className="error" role="status">Customer accounts are not configured yet, so orders can't be placed right now.</p>}
     <input type="hidden" name="next" value={next} />
     <label className="field"><span>Full name</span><input name="name" autoComplete="name" required minLength={2} maxLength={100} /></label>
@@ -85,15 +87,7 @@ export function CustomerRegisterForm({ configured, next }: { configured: boolean
     <fieldset className="field-group">
       <legend>Delivery address <span className="muted small">(optional — fills in checkout for you)</span></legend>
       <label className="field"><span>Address</span><input name="address" autoComplete="street-address" minLength={5} maxLength={200} /></label>
-      <div className="field-row">
-        <label className="field"><span>City / Area</span><input name="city" autoComplete="address-level2" maxLength={80} /></label>
-        <label className="field"><span>State</span>
-          <select name="state" defaultValue="">
-            <option value="">Select state</option>
-            {NIGERIAN_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-        </label>
-      </div>
+      <StateTownFields />
     </fieldset>
     <PasswordField id="customer-register-password" label="Password" name="password" autoComplete="new-password" minLength={10} maxLength={128} />
     <small className="muted">Use at least 10 characters.</small>

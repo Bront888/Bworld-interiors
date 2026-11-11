@@ -7,6 +7,7 @@ import { newOrderReference } from "@/lib/order-reference";
 import { getActiveProductsBySlug } from "@/lib/catalogue";
 import { isValidColor, unitPriceFor } from "@/lib/products";
 import { deliveryFor, NIGERIAN_STATES } from "@/lib/config";
+import { isTownOfState } from "@/lib/nigeria-lgas";
 import { getCustomer } from "@/lib/customer-auth";
 import { consumeCheckoutAttempt } from "@/lib/checkout-rate-limit";
 
@@ -102,20 +103,23 @@ export async function POST(req: Request) {
   const email = field(c.email, 120)?.toLowerCase() ?? null;
   const phone = field(c.phone, 20);
   const address = field(c.address, 200);
-  const city = field(c.city, 80);
+  const area = field(c.city, 60);
+  const town = field(c.town, 60);
   const state = field(c.state, 40);
   const note = c.note === undefined || c.note === null ? "" : field(c.note, 500);
-  if (name === null || email === null || phone === null || address === null || city === null || state === null || note === null) {
+  if (name === null || email === null || phone === null || address === null || area === null || town === null || state === null || note === null) {
     return bad("One or more delivery fields are invalid.");
   }
-  const customer: CheckoutCustomer = { name, email, phone, address, city, state, note: note || null };
+  // The order stores one "city" value: the customer's typed area followed by their town (LGA).
+  const customer: CheckoutCustomer = { name, email, phone, address, city: area && town ? `${area}, ${town}` : "", state, note: note || null };
   if (customer.name.length < 2) return bad("Please enter your full name.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)) return bad("Please enter a valid email address.");
   const phoneDigits = customer.phone.replace(/\D/g, "").length;
   if (phoneDigits < 7 || phoneDigits > 15) return bad("Please enter a valid phone number.");
   if (customer.address.length < 5) return bad("Please enter your delivery address.");
-  if (!customer.city) return bad("Please enter your city or area.");
   if (!NIGERIAN_STATES.includes(customer.state)) return bad("Please select your state.");
+  if (!town || !isTownOfState(customer.state, town)) return bad("Please select your town from the list for your state.");
+  if (!area) return bad("Please type your area, so our rider can find you.");
 
   if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > 40) {
     return bad("Your cart is empty or contains too many items.");

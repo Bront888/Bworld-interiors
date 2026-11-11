@@ -627,3 +627,10 @@ Owner decisions (2026-11-10): every order must be personalised and traceable, so
 - **Verification:**
   - `npx tsc --noEmit` passed; `npm test` 62/62 (new `tests/payment-polling.test.ts`); `npm run test:payment` 7/7; OpenNext build passed.
   - In real headless Chrome against the local Worker: a pending order showed "Awaiting payment confirmation" with the auto-check note. A signed Paystack webhook then marked it PAID with no customer action. At 12.3 s the open page showed "Payment received" with no reload (one page load in total), the auto-check note was gone, and the database status was PAID.
+
+## 2026-11-11 — Town dropdown, tailored shop, button layout
+
+- **State → town → area**: choosing a state fills a town (LGA) dropdown (`src/lib/nigeria-lgas.ts`, 774 LGAs incl. 6 FCT councils); customers then type their own area. Used at sign-up (optional) and checkout (required). The server re-checks that the town belongs to the state. The order's existing `city` column stores "area, town", so there is no database change.
+- **Checkout sign-in screens** show a calming, personal message when the customer arrives from checkout.
+- **Picked for you**: views, add-to-cart and purchases are remembered in the customer's own browser only (`src/lib/interests.ts`, localStorage, no personal data, nothing sent to the server) and used to show a "Picked for you" row on the unfiltered shop. Cross-device or admin-visible tracking would need new database tables (additive migration, owner approval) and a privacy notice; not built.
+- **Buttons**: product page is now Add to cart (primary) → Continue to order → Get back to the shop; cart page is Keep shopping (primary) → Continue to order online → WhatsApp. Primary/secondary colours swapped as requested.

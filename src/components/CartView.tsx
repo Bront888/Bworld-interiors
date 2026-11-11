@@ -100,9 +100,12 @@ export default function CartView() {
         {FREE_DELIVERY_OVER > 0 && delivery > 0 && (
           <p className="notice">Add {naira(FREE_DELIVERY_OVER - subtotal)} more for free delivery.</p>
         )}
-        <p className="order-choice-title">How would you like to order?</p>
-        <Link href="/checkout" className="btn btn-primary btn-block">
-          Order online
+        <p className="order-choice-title">What would you like to do next?</p>
+        <Link href="/shop" className="btn btn-primary btn-block">
+          Keep shopping
+        </Link>
+        <Link href="/checkout" className="btn btn-ghost btn-block">
+          Continue to order online
         </Link>
         <p className="muted small">Pay by card, transfer or USSD through Paystack. Confirmed instantly.</p>
         {whatsappEnabled && (
