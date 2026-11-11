@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import ProductCard from "@/components/ProductCard";
+import PickedForYou from "@/components/PickedForYou";
 import { categories, getCategory } from "@/lib/products";
 import { activeCountsByCategory, listProducts } from "@/lib/catalogue";
 
@@ -75,6 +76,9 @@ export default async function ShopPage({ searchParams }: { searchParams: SearchP
           </details>
         </>
       )}
+
+      {/* Only on the full, unfiltered shop, so a search or category is never overridden. */}
+      {!active && !query && list.length > 0 && <PickedForYou products={list} />}
 
       {list.length === 0 ? (
         storeIsEmpty ? (

@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useCart } from "./CartProvider";
-import { deliveryFor, naira, NIGERIAN_STATES } from "@/lib/config";
+import { deliveryFor, naira } from "@/lib/config";
+import StateTownFields from "./StateTownFields";
 import type { CustomerProfile } from "@/lib/customer-profile";
 
 /** Details from the customer's sign-up, used as editable starting values. */
@@ -45,6 +46,7 @@ export default function CheckoutForm({ prefill }: { prefill: CheckoutPrefill }) 
             phone: get("phone"),
             address: get("address"),
             city: get("city"),
+            town: get("town"),
             state: get("state"),
             note: get("note"),
           },
@@ -117,25 +119,7 @@ export default function CheckoutForm({ prefill }: { prefill: CheckoutPrefill }) 
           <input name="address" required autoComplete="street-address" minLength={5} maxLength={200} defaultValue={prefill.address} />
         </label>
 
-        <div className="field-row">
-          <label className="field">
-            <span>City / Area</span>
-            <input name="city" required autoComplete="address-level2" maxLength={80} defaultValue={prefill.city} />
-          </label>
-          <label className="field">
-            <span>State</span>
-            <select name="state" required defaultValue={prefill.state}>
-              <option value="" disabled>
-                Select state
-              </option>
-              {NIGERIAN_STATES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+        <StateTownFields required initial={{ state: prefill.state, town: prefill.town, city: prefill.city }} />
 
         <label className="field">
           <span>Note (optional)</span>

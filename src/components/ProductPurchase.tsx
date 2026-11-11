@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useCart, lineKey } from "./CartProvider";
+import { recordInterest } from "@/lib/interests";
 import { MAX_QTY } from "@/lib/cart";
 import ProductVisual from "./ProductVisual";
 import { naira } from "@/lib/config";
@@ -45,6 +47,7 @@ export default function ProductPurchase({ product }: { product: Product }) {
       image: product.images[0] ?? null,
       colorHex: selectedColor?.hex ?? null,
     });
+    recordInterest(product.slug, product.category, "cart");
     setFeedback("Added to cart.");
     return true;
   }
@@ -124,13 +127,17 @@ export default function ProductPurchase({ product }: { product: Product }) {
         <div className="order-choice">
           <p className="order-choice-title">Choose how to continue</p>
 
-          <button type="button" className="btn btn-primary btn-block" onClick={orderOnline} disabled={!ready || !validSelection}>
+          <button type="button" className="btn btn-primary btn-block" onClick={addToCart} disabled={!ready || !validSelection}>
+            {!ready ? "Preparing cart…" : "Add to cart · keep shopping"}
+          </button>
+
+          <button type="button" className="btn btn-ghost btn-block" onClick={orderOnline} disabled={!ready || !validSelection}>
             Continue to order · {unitPrice === null ? "—" : naira(unitPrice * qty)}
           </button>
 
-          <button type="button" className="btn btn-ghost btn-block" onClick={addToCart} disabled={!ready || !validSelection}>
-            {!ready ? "Preparing cart…" : "Or add to cart and keep shopping"}
-          </button>
+          <Link href="/shop" className="btn btn-ghost btn-block">
+            Get back to the shop and keep browsing
+          </Link>
           {feedback && <p className="muted small" role="status" aria-live="polite">{feedback}</p>}
         </div>
 
